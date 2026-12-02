@@ -1,0 +1,2765 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoboSim Studio</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10131b;color:#e8edf7;font-family:Arial,sans-serif;overflow:hidden}
+button,select,input{font:inherit}
+button{border:0;border-radius:8px;padding:10px 13px;background:#293448;color:white;cursor:pointer}
+button:hover{filter:brightness(1.2)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:#159d68;color:white;font-weight:bold}
+.danger{background:#a83c49}
+header{height:58px;min-height:58px;flex:0 0 58px;background:#171d29;border-bottom:1px solid #30394b;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.logo{font-size:19px;font-weight:bold}
+.logo span{color:#49b6ff}
+#landing{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 30%,#24334d,#10131b 65%);display:flex;align-items:center;justify-content:center}
+.landing-card{width:min(540px,92vw);padding:35px;background:#1a2231;border:1px solid #34445c;border-radius:22px;text-align:center;box-shadow:0 25px 80px #0008}
+.landing-card h1{font-size:35px;margin:12px 0}
+.landing-card p{color:#aab8ca;line-height:1.6}
+.board-preview{margin:25px auto;width:230px;height:115px;border-radius:15px;background:#101216;border:3px solid #454c56;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px #0006}
+.board-preview:before{content:"ESP32";font-weight:bold;font-size:26px;color:#d9e8e4}
+.board-preview:after{content:"WROOM-32";position:absolute;bottom:12px;color:#9eb9ae;font-size:12px}
+#landing select{width:100%;padding:13px;border-radius:8px;background:#101722;color:white;border:1px solid #46536a}
+#landing button{width:100%;margin-top:14px;padding:15px;font-size:17px}
+#app{display:none;height:100dvh;min-height:0;flex-direction:column;overflow:hidden}
+#toolbar{flex:0 0 auto;min-height:50px;background:#1a2230;display:flex;align-items:center;gap:7px;padding:7px 10px;border-bottom:1px solid #30394b;flex-wrap:wrap}
+#layout{height:auto;min-height:0;flex:1 1 auto;display:grid;grid-template-columns:205px minmax(0,1fr) 255px;overflow:hidden}
+.panel{background:#171e2b;min-height:0;min-width:0;height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:11px;border-right:1px solid #30394b;scrollbar-width:thin;scrollbar-color:#52647d #171e2b}
+.panel.right{border-right:0;border-left:1px solid #30394b}
+.panel h3{font-size:13px;color:#9db1c9;text-transform:uppercase;letter-spacing:1px;margin:12px 0 8px}
+.tool{width:100%;display:flex;justify-content:space-between;align-items:center;margin:5px 0;text-align:left;background:#242f40;cursor:grab}
+.tool:active{cursor:grabbing}
+.tool small{color:#9eafc5}
+#viewport{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(circle at center,#202b3d,#111722)}
+#scene{width:100%;height:100%;display:block;touch-action:none}
+#viewport.drag-over{outline:2px dashed #49b6ff;outline-offset:-8px}
+#dropHint{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:8px;background:#101722dd;color:#9ecfff;font-size:12px;pointer-events:none;display:none}
+#status{position:absolute;bottom:12px;left:12px;background:#101722dd;padding:9px 13px;border-radius:8px;color:#a9bdd4;font-size:12px;pointer-events:none}
+#modelDownload{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(360px,calc(100% - 28px));padding:11px 13px;background:#101722ed;border:1px solid #40516a;border-radius:10px;box-shadow:0 8px 24px #0006;z-index:3;display:none;pointer-events:none}
+#modelDownloadText{font-size:12px;color:#e5edf8;margin-bottom:8px;display:flex;justify-content:space-between;gap:12px}
+#modelDownloadTrack{height:8px;background:#293548;border-radius:99px;overflow:hidden}
+#modelDownloadFill{height:100%;width:0%;background:linear-gradient(90deg,#159d68,#49b6ff);border-radius:99px;transition:width .12s linear}
+#modelDownloadDetail{font-size:10px;color:#9eb0c7;margin-top:6px}
+#objectList{font-size:12px;color:#b8c6d9}
+.object-row{padding:7px;background:#222d3d;border-radius:6px;margin:5px 0;display:flex;justify-content:space-between;align-items:center;gap:5px}
+.object-row.selected{outline:1px solid #49b6ff;background:#263d55}
+.object-row.multi{outline:1px solid #e5a83b}
+.object-row button{padding:4px 7px;font-size:11px}
+input[type=file]{width:100%;font-size:11px;margin:8px 0}
+input[type=number]{width:65px;background:#101722;color:white;border:1px solid #46536a;padding:6px;border-radius:5px}
+label{font-size:12px;color:#aebdd0}
+#wireList{font-size:12px;color:#b9c9dc;line-height:1.8}
+#console{background:#0b111a;color:#9ed7b2;height:75px;min-height:75px;flex:0 0 75px;overflow:auto;padding:8px;font:11px monospace}
+.hidden{display:none!important}
+hr{border:0;border-top:1px solid #30394b;margin:12px 0}
+.hint{font-size:11px;color:#8fa3bd;line-height:1.5}
+#moveButton.active{background:#1688c9}
+#undoButton,#redoButton{min-width:85px}
+@media(max-width:850px){
+ #layout{grid-template-columns:155px minmax(0,1fr)}
+ .panel.right{display:none}
+}
+
+.cut-label{display:block;font-size:11px;color:#aebdd0;margin:7px 0 4px}
+.cut-control{box-sizing:border-box;width:100%;min-width:0;background:#101722;color:#e8edf7;border:1px solid #46536a;border-radius:6px;padding:7px;font-size:12px}
+.cut-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:3px}
+.cut-action{background:#176d9e;color:#fff;font-weight:bold;cursor:pointer;margin-top:10px}
+
+.builder-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}.builder-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px}.builder-grid input{width:100%;min-width:0}.builder-options{display:grid;gap:7px;margin:10px 0}.builder-options label{display:flex;align-items:center;gap:7px;font-size:11px}.builder-options input{accent-color:#159d68}
+</style>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+ }
+}
+</script>
+</head>
+
+<body>
+
+<section id="landing">
+ <div class="landing-card">
+  <div class="logo">ROBO<span>SIM</span> STUDIO</div>
+  <div class="board-preview"></div>
+  <h1>Build. Connect. Simulate.</h1>
+  <p>Build your robot, add electronics and connect components in a 3D workspace.</p>
+  <label>SELECT YOUR BOARD</label>
+  <select id="boardSelect">
+   <option value="ESP32-WROOM-32">ESP32-WROOM-32</option>
+  </select>
+  <button class="primary" id="startButton">▶ Start Simulation</button>
+  <p style="font-size:11px">Supported board: ESP32-WROOM-32 • textured 30-pin Micro-USB model</p>
+ </div>
+</section>
+
+<div id="app">
+ <header>
+  <div class="logo">ROBO<span>SIM</span> STUDIO</div>
+  <div style="font-size:12px;color:#9fb0c6">ESP32-WROOM-32</div>
+  <button onclick="goHome()">← Home</button>
+ </header>
+
+ <div id="toolbar">
+  <button onclick="resetCamera()">⌖ Reset View</button>
+  <button onclick="toggleMoveMode()" id="moveButton">Move: OFF (G)</button>
+  <button onclick="toggleWireMode()" id="wireButton">🔌 Wire Mode: OFF</button>
+  <button onclick="undo()" id="undoButton">↶ Undo</button>
+  <button onclick="redo()" id="redoButton">↷ Redo</button>
+  <button onclick="deleteSelected()">Delete Selected</button>
+  <button onclick="saveProject()">Save .simulate3d</button>
+  <button onclick="document.getElementById('projectFile').click()">Open .simulate3d</button>
+  <input id="projectFile" type="file" accept=".simulate3d,.json,application/json" class="hidden">
+ </div>
+
+ <div id="layout">
+
+  <aside class="panel">
+   <h3>Automatic body</h3>
+   <p class="hint">Build one continuous hollow rounded-cube shell with molded filleted corners. The entire rear face is a separate removable door. OLED, speaker, mic and sensor openings are detected automatically.</p>
+   <div class="builder-grid">
+    <label>Wall thickness <input id="bodyThickness" type="number" min="0.04" step="0.01" value="0.12"></label>
+    <label>Component gap (mm) <input id="bodyClearance" type="number" min="0.5" step="0.1" value="0.5"></label>
+   </div>
+   <div class="builder-options">
+    <label><input id="autoUpdateBody" type="checkbox" checked> Auto-resize and update openings when parts move</label>
+   </div>
+   <button class="tool primary" onclick="buildBodyFromPanel()">＋ Build / Fit smallest body</button>
+   <button class="tool" onclick="fitBodyNow()">↻ Update body now</button>
+   <button class="tool primary" onclick="exportBodySTL()">↓ Export body + full-side door STL</button>
+   <div class="builder-options" style="margin-top:8px">
+    <label><input id="hideBodyOnly" type="checkbox" onchange="setBodyDisplay()"> Hide body (components stay visible)</label>
+    <label><input id="bodySectionView" type="checkbox" onchange="setBodyDisplay()"> Section view (hide front wall only)</label>
+   </div>
+   <p class="hint">Section view affects only the enclosure: electronics, wires and other parts remain visible. No manual hole selection. Front and rear openings are detected automatically. OLED openings expose only the display glass; speaker openings are circular and face the speaker cone.</p>
+
+   <hr>
+   <h3>Actuators</h3>
+   <button class="tool" onclick="addPart('servo')">Servo + choose attachment <small>＋</small></button>
+   <button class="tool" draggable="true" data-part="joint" onclick="addPart('joint')">Mechanical Joint <small>＋</small></button>
+
+   <hr>
+   <h3>Electronics</h3>
+   <button class="tool" draggable="true" data-part="esp32" onclick="addPart('esp32')">ESP32-WROOM-32 <small>＋</small></button>
+   <button class="tool" draggable="true" data-part="oled" onclick="addPart('oled')">OLED Display <small>＋</small></button>
+   <button class="tool" draggable="true" data-part="sensor" onclick="addPart('sensor')">Sensor Module <small>＋</small></button>
+   <button class="tool" draggable="true" data-part="speaker" onclick="addPart('speaker')">Speaker <small>＋</small></button>
+   <button class="tool" draggable="true" data-part="mic" onclick="addPart('mic')">Microphone <small>＋</small></button>
+
+   <hr>
+   <h3>Project objects</h3>
+   <div id="objectList"></div>
+  </aside>
+
+  <main id="viewport">
+   <canvas id="scene"></canvas>
+   <div id="dropHint">Drop component here</div>
+   <div id="modelDownload">
+    <div id="modelDownloadText"><span>Downloading ESP32 model…</span><strong id="modelDownloadPercent">0%</strong></div>
+    <div id="modelDownloadTrack"><div id="modelDownloadFill"></div></div>
+    <div id="modelDownloadDetail">Connecting to GitHub…</div>
+   </div>
+   <div id="status">Ready • Build a hollow body or add electronics.</div>
+  </main>
+
+  <aside class="panel right">
+   <h3>Properties</h3>
+   <div id="properties">
+    <p class="hint">Select an object in the 3D view or object list.</p>
+   </div>
+
+   <hr>
+   <h3>Controls</h3>
+   <p class="hint">
+    Drag from left panel: Add component<br>
+    G: Toggle Move Mode<br>
+    Hold X: Move on X axis<br>
+    Hold Y: Move on Y axis<br>
+    Hold Z: Move on Z axis<br>
+    Shift + Click: Multi-select<br>
+    Esc: Cancel movement<br>
+    Ctrl + Z: Undo<br>
+    Ctrl + Y: Redo
+   </p>
+
+   <hr>
+   <h3>Wire instructions</h3>
+   <p class="hint">1. Enable Wire Mode and click two component pins.<br>2. Turn Wire Mode OFF, then click a wire to select it.<br>3. Press Delete or use Delete Selected to remove it.<br>4. You can also select or delete wires from the Connections list.</p>
+
+   <hr>
+   <h3>Connections</h3>
+   <button class="tool" onclick="clearWires()">Clear all wires</button>
+   <div id="wireList">No connections yet.</div>
+
+   <hr>
+   <h3>Firmware (.bin)</h3>
+   <input type="file" id="firmwareFile" accept=".bin">
+   <div id="firmwareInfo" class="hint">No firmware selected.</div>
+   <button class="tool" onclick="exportFirmwareBin()">↓ Export Firmware .bin</button>
+   <button class="primary" style="width:100%;margin-top:8px" onclick="startFirmwareSimulation()">▶ Run Firmware</button>
+   <button class="danger" style="width:100%;margin-top:6px" onclick="stopSimulation()">■ Stop</button>
+   <p class="hint">A compatible ESP32 emulator backend is required to execute BIN firmware. This frontend does not execute firmware by itself.</p>
+  </aside>
+ </div>
+
+ <div id="console">RoboSim Studio Console • ESP32-WROOM-32 workspace initialized.</div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+// Built-in binary STL exporter. This avoids a separate network request for
+// three/examples/jsm/exporters/STLExporter.js, which may be blocked offline.
+class STLExporter {
+  parse(root, options={}) {
+    const binary = options.binary !== false;
+    if (!binary) throw new Error('This built-in exporter currently supports binary STL only.');
+    root.updateMatrixWorld(true);
+    const triangles = [];
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const ab = new THREE.Vector3(), ac = new THREE.Vector3(), normal = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    root.traverse(object => {
+      if (!object.isMesh || !object.geometry || object.visible === false) return;
+      const geometry = object.geometry;
+      const position = geometry.getAttribute('position');
+      if (!position || position.itemSize < 3) return;
+      const index = geometry.getIndex();
+      const start = Math.max(0, geometry.drawRange.start || 0);
+      const available = index ? index.count : position.count;
+      const count = Math.min(geometry.drawRange.count, available - start);
+      const end = Number.isFinite(count) ? start + count : available;
+      const matrix = object.matrixWorld;
+      const readVertex = (vertexIndex, target) => {
+        target.fromBufferAttribute(position, vertexIndex).applyMatrix4(matrix);
+      };
+      for (let i = start; i + 2 < end; i += 3) {
+        const ia = index ? index.getX(i) : i;
+        const ib = index ? index.getX(i + 1) : i + 1;
+        const ic = index ? index.getX(i + 2) : i + 2;
+        readVertex(ia, a); readVertex(ib, b); readVertex(ic, c);
+        ab.subVectors(b, a); ac.subVectors(c, a);
+        normal.crossVectors(ab, ac);
+        if (normal.lengthSq() < 1e-20) continue;
+        normal.normalize();
+        triangles.push([normal.x,normal.y,normal.z,
+          a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z]);
+      }
+    });
+    const buffer = new ArrayBuffer(84 + triangles.length * 50);
+    const view = new DataView(buffer);
+    const header = 'RoboSim Studio binary STL';
+    for (let i=0; i<header.length; i++) view.setUint8(i, header.charCodeAt(i));
+    view.setUint32(80, triangles.length, true);
+    let offset = 84;
+    for (const tri of triangles) {
+      for (const value of tri) { view.setFloat32(offset, value, true); offset += 4; }
+      view.setUint16(offset, 0, true); offset += 2;
+    }
+    return buffer;
+  }
+}
+
+const $=id=>document.getElementById(id);
+
+let scene,camera,renderer,controls;
+let esp32GLBPromise=null;
+let objects=[];
+let selected=null;
+let selectedObjects=new Set();
+let wireMode=false;
+let moveMode=false;
+let firstPin=null;
+let wireConnections=[];
+let selectedWire=null;
+let firmware=null;
+let nextId=1;
+
+let dragging=false;
+let dragPlane=null;
+let dragStartPoint=null;
+let dragSnapshots=[];
+let dragObjects=[];
+let keys={};
+let undoStack=[];
+let redoStack=[];
+let restoring=false;
+let dragDropType=null;
+
+const raycaster=new THREE.Raycaster();
+const mouse=new THREE.Vector2();
+const tempVector=new THREE.Vector3();
+
+const COLORS={
+ VCC:0xff3333,
+ GND:0x242424,
+ SIGNAL:0xffc43d,
+ DEFAULT:0x36a9ff
+};
+
+$("startButton").addEventListener("click",()=>{
+ $("landing").style.display="none";
+ $("app").style.display="flex";
+ init3D();
+ log("Workspace started: ESP32-WROOM-32");
+});
+
+/* CONSOLE */
+
+function log(message){
+ const el=$("console");
+ el.textContent+="\n> "+message;
+ el.scrollTop=el.scrollHeight;
+}
+
+function setStatus(message){
+ $("status").textContent=message;
+}
+
+/* THREE INITIALIZATION */
+
+function init3D(){
+ if(renderer)return;
+
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x141c29);
+
+ camera=new THREE.PerspectiveCamera(45,1,.1,1000);
+ camera.position.set(8,6,9);
+
+ renderer=new THREE.WebGLRenderer({
+  canvas:$("scene"),
+  antialias:true
+ });
+
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+ renderer.shadowMap.enabled=true;
+
+ controls=new OrbitControls(camera,renderer.domElement);
+ controls.enableDamping=true;
+ controls.target.set(0,.75,0);
+
+ scene.add(new THREE.HemisphereLight(0xc9e2ff,0x263044,2));
+
+ const light=new THREE.DirectionalLight(0xffffff,3);
+ light.position.set(5,10,7);
+ light.castShadow=true;
+ scene.add(light);
+
+ const floor=new THREE.Mesh(
+  new THREE.PlaneGeometry(100,100),
+  new THREE.MeshStandardMaterial({color:0x202a39,roughness:.9})
+ );
+ floor.rotation.x=-Math.PI/2;
+ floor.position.y=-.04;
+ floor.receiveShadow=true;
+ scene.add(floor);
+
+ const grid=new THREE.GridHelper(40,40,0x53657c,0x303d50);
+ grid.position.y=-.02;
+ scene.add(grid);
+
+ window.addEventListener("resize",resize);
+ renderer.domElement.addEventListener("pointerdown",onPointerDown);
+ renderer.domElement.addEventListener("pointermove",onPointerMove);
+ window.addEventListener("pointerup",onPointerUp);
+ window.addEventListener("keydown",onKeyDown);
+ window.addEventListener("keyup",onKeyUp);
+
+ resize();
+ animate();
+
+ const board=addPart("esp32",false);
+ board.group.position.set(0,.75,0);
+
+ updateObjectList();
+ updateProperties();
+ saveHistory();
+
+ setStatus("3D workspace ready • Loading textured ESP32 board and 30 selectable pins.");
+}
+
+function resize(){
+ if(!renderer)return;
+ const el=$("viewport");
+ camera.aspect=el.clientWidth/el.clientHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(el.clientWidth,el.clientHeight,false);
+}
+
+function animate(){
+ requestAnimationFrame(animate);
+ if(!renderer)return;
+ controls.update();
+ updateWirePositions();
+ renderer.render(scene,camera);
+}
+
+function resetCamera(){
+ if(!camera)return;
+ camera.position.set(8,6,9);
+ controls.target.set(0,.75,0);
+ controls.update();
+}
+
+/* MATERIALS */
+
+function mat(color,metalness=.15,roughness=.55){
+ return new THREE.MeshStandardMaterial({color,metalness,roughness});
+}
+
+function roundedBox(w,h,d,color,radius=.08){
+ return new THREE.Mesh(
+  new RoundedBoxGeometry(w,h,d,4,Math.min(radius,w/3,h/3,d/3)),
+  mat(color)
+ );
+}
+
+function addMesh(parent,mesh,x,y,z){
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+/* PCB PRINTED TEXT */
+
+function createPCBText(text,color="#d8e2eb",width=.2,height=.075){
+ const canvas=document.createElement("canvas");
+ canvas.width=512;
+ canvas.height=192;
+
+ const ctx=canvas.getContext("2d");
+ ctx.clearRect(0,0,512,192);
+
+ // Larger letters, automatically fitting longer board markings.
+ const fittedFont=Math.min(145,470/(Math.max(text.length,1)*.58));
+
+ ctx.fillStyle=color;
+ ctx.font=`bold ${fittedFont}px Arial`;
+ ctx.textAlign="center";
+ ctx.textBaseline="middle";
+ ctx.fillText(text,256,96);
+
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+
+ const material=new THREE.MeshBasicMaterial({
+  map:texture,
+  transparent:true,
+  side:THREE.DoubleSide,
+  depthWrite:false
+ });
+
+ const mesh=new THREE.Mesh(
+  new THREE.PlaneGeometry(width,height),
+  material
+ );
+
+ // Printed onto PCB surface. It does not face the camera.
+ mesh.rotation.x=-Math.PI/2;
+ mesh.userData.isPrintedText=true;
+ return mesh;
+}
+
+/* SHORT GPIO LABELS */
+
+function pinPrintName(name){
+ const match=/^GPIO(\d+)$/i.exec(name);
+ return match?match[1]:name;
+}
+
+/* COMPONENT PIN */
+
+function addPin(parent,name,position,type="SIGNAL",interactionOnly=false){
+ const pinGroup=new THREE.Group();
+ pinGroup.position.set(position.x,position.y,position.z);
+ pinGroup.userData.isConnectablePin=true;
+ pinGroup.userData.pinName=name;
+ pinGroup.userData.pinType=type;
+ pinGroup.userData.ownerGroup=parent;
+
+ // Ordinary components get a visible simulated metal pin.
+ // ESP32 uses the real metal contacts from the imported GLB, so do not
+ // create a second visible pin over the model's contacts.
+ if(!interactionOnly){
+  const pin=new THREE.Mesh(
+   new THREE.CylinderGeometry(.065,.065,.22,16),
+   new THREE.MeshStandardMaterial({
+    color:COLORS[type]||COLORS.DEFAULT,
+    metalness:.72,
+    roughness:.22
+   })
+  );
+  pin.castShadow=true;
+  pin.userData.pinHitTarget=true;
+  pinGroup.add(pin);
+ }
+
+ // Invisible, narrow and elongated raycast target.
+ // Its narrow X/Z footprint avoids selecting adjacent GPIO pins.
+ // The target is shifted down relative to the anchor to cover the real
+ // metal contacts extending below the PCB in the imported ESP32 model.
+ const hitTarget=new THREE.Mesh(
+  new THREE.SphereGeometry(interactionOnly?.09:.22,20,16),
+  new THREE.MeshBasicMaterial({
+   transparent:true,
+   opacity:0,
+   color:0xffd166,
+   colorWrite:false,
+   depthWrite:false
+  })
+ );
+ if(interactionOnly){
+  hitTarget.scale.y=5.0;
+  hitTarget.position.y=-.20;
+ }
+ hitTarget.userData.pinHitTarget=true;
+ hitTarget.userData.pinGroup=pinGroup;
+ pinGroup.add(hitTarget);
+
+ parent.add(pinGroup);
+ return pinGroup;
+}
+
+/* ESP32 BOARD */
+
+function updateModelDownload(progressEvent){
+ const panel=$("modelDownload");
+ if(!panel)return;
+ panel.style.display="block";
+ const percentEl=$("modelDownloadPercent");
+ const fill=$("modelDownloadFill");
+ const detail=$("modelDownloadDetail");
+ if(progressEvent && progressEvent.total>0){
+  const percent=Math.min(100,Math.round(progressEvent.loaded/progressEvent.total*100));
+  percentEl.textContent=percent+"%";
+  fill.style.width=percent+"%";
+  detail.textContent=(progressEvent.loaded/1048576).toFixed(2)+" MB / "+(progressEvent.total/1048576).toFixed(2)+" MB";
+ }else{
+  percentEl.textContent="…";
+  fill.style.width="35%";
+  detail.textContent=progressEvent && progressEvent.loaded ? (progressEvent.loaded/1048576).toFixed(2)+" MB received • server did not report total size" : "Connecting to GitHub…";
+ }
+}
+
+function hideModelDownload(){
+ const panel=$("modelDownload");
+ if(panel)panel.style.display="none";
+}
+
+function loadESP32GLB(){
+ if(!esp32GLBPromise){
+  const loader=new GLTFLoader();
+  esp32GLBPromise=new Promise((resolve,reject)=>{
+   loader.load(
+    "https://raw.githubusercontent.com/PM-killer/electronik_parts/main/esp32.glb",
+    resolve,
+    updateModelDownload,
+    reject
+   );
+  });
+ }
+ return esp32GLBPromise;
+}
+
+function createESP32(group){
+ // Detailed textured 30-pin Micro-USB ESP32 board imported from the supplied GLB.
+ // The CAD export is Z-up; convert it to the simulator's Y-up world.
+ // Pin order matched to the uploaded ESP32-WROOM 30-pin board image.
+ // Both arrays run from the board's top end downward, as seen in the image.
+ const leftPins=[
+  "EN","VP","VN","GPIO34","GPIO35",
+  "GPIO32","GPIO33","GPIO25","GPIO26",
+  "GPIO27","GPIO14","GPIO12","GPIO13",
+  "GND","VIN"
+ ];
+ const rightPins=[
+  "GPIO23","GPIO22","TX0 (GPIO1)","RX0 (GPIO3)","GPIO21",
+  "GPIO19","GPIO18","GPIO5","RX2 (GPIO16)",
+  "TX2 (GPIO17)","GPIO4","GPIO2","GPIO15",
+  "GND","3V3"
+ ];
+leftPins.reverse();
+rightPins.reverse();
+ // Invisible selectable pin anchors: 2.54 mm pitch and 25.4 mm row spacing.
+ // 1 simulator unit = 10 mm.
+ const rowX=1.27;
+ const firstZ=1.524; // measured from the supplied GLB pin-row geometry
+ const pitch=.254;
+ function addHeaderRow(names,x){
+  names.forEach((name,index)=>{
+   const z=firstZ-index*pitch;
+   const type=(name==="3V3"||name==="VIN")?"VCC":name==="GND"?"GND":"SIGNAL";
+   // Requested mapping: clicking the EN contact selects VIN.
+   // The printed GLB label remains EN; only its selectable/wire identity changes.
+   const selectableName=(name==="EN")?"VIN":name;
+   addPin(group,selectableName,{x,y:.10,z},type,true);
+  });
+ }
+ addHeaderRow(leftPins,-rowX);
+ addHeaderRow(rightPins,rowX);
+
+ loadESP32GLB().then(gltf=>{
+  const model=gltf.scene.clone(true);
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model);
+  const center=bounds.getCenter(new THREE.Vector3());
+
+  const orient=new THREE.Group();
+  orient.scale.setScalar(100); // GLB meters -> simulator units
+  orient.rotation.x=-Math.PI/2; // CAD Z-up -> simulator Y-up
+  orient.position.set(-center.x*100,-center.z*100,center.y*100);
+  orient.add(model);
+
+  model.traverse(child=>{
+   if(child.isMesh){
+    child.castShadow=true;
+    child.receiveShadow=true;
+    if(child.material){
+     const materials=Array.isArray(child.material)?child.material:[child.material];
+     materials.forEach(material=>{
+      material.side=THREE.DoubleSide;
+      material.needsUpdate=true;
+     });
+    }
+   }
+  });
+  group.add(orient);
+  group.userData.esp32ModelLoaded=true;
+  hideModelDownload();
+  log("Loaded textured ESP32 30-pin Micro-USB GLB model.");
+  setStatus("ESP32 board loaded • Click any pin to select it; enable Wire Mode to connect pins.");
+  updateWirePositions();
+ }).catch(error=>{
+  hideModelDownload();
+  console.error("ESP32 GLB load failed:",error);
+  log("ESP32 GLB load failed: "+error.message+" • Check the GitHub raw link and internet connection.");
+  setStatus("ESP32 model could not load • Check internet access to GitHub raw.");
+ });
+}
+
+/* ELECTRONICS */
+
+function createServo(group){
+ addMesh(group,roundedBox(.55,.38,.42,0x24558b,.045),0,0,0);
+
+ addMesh(group,roundedBox(.43,.045,.32,0x346fa9,.02),0,.21,0);
+
+ const shaft=new THREE.Mesh(
+  new THREE.CylinderGeometry(.055,.055,.12,20),
+  mat(0xd5dce7,.8,.2)
+ );
+ addMesh(group,shaft,0,.29,0);
+
+ const horn=roundedBox(.48,.045,.09,0xe3e6e9,.025);
+ horn.material=mat(0xe3e6e9,.85,.2);
+ addMesh(group,horn,0,.36,0);
+
+ const hornEnd=new THREE.Mesh(
+  new THREE.CylinderGeometry(.055,.055,.05,16),
+  mat(0xc8d0d8,.8)
+ );
+ addMesh(group,hornEnd,.21,.38,0);
+
+ addPin(group,"VCC",{x:-.14,y:-.23,z:.22},"VCC");
+ addPin(group,"GND",{x:0,y:-.23,z:.22},"GND");
+ addPin(group,"SIGNAL",{x:.14,y:-.23,z:.22},"SIGNAL");
+}
+
+function createPinLabelSprite(text){
+ const canvas=document.createElement("canvas");
+ canvas.width=512; canvas.height=192;
+ const ctx=canvas.getContext("2d");
+ ctx.clearRect(0,0,512,192);
+ ctx.fillStyle="rgba(8,15,25,.88)";
+ const radius=30;
+ ctx.beginPath();
+ ctx.roundRect(18,18,476,156,radius);
+ ctx.fill();
+ ctx.strokeStyle="#68c7ff";
+ ctx.lineWidth=8;
+ ctx.stroke();
+ ctx.fillStyle="#ffffff";
+ ctx.font="bold 100px Arial";
+ ctx.textAlign="center";
+ ctx.textBaseline="middle";
+ ctx.fillText(text,256,100);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
+ const sprite=new THREE.Sprite(material);
+ sprite.scale.set(.42,.16,1);
+ sprite.position.set(0,.13,.12);
+ sprite.renderOrder=20;
+ sprite.userData.isPinNameLabel=true;
+ return sprite;
+}
+
+function addOLEDNameLabel(pin,name){
+ const label=createPinLabelSprite(name);
+ pin.add(label);
+}
+
+function createOLED(group){
+ // Use the detailed OLED GLB supplied by the user. Keep a small fallback model
+ // visible until the remote model has loaded successfully.
+ const fallback=new THREE.Group();
+ addMesh(fallback,roundedBox(.78,.55,.09,0x25394b,.03),0,0,0);
+ const fallbackGlass=addMesh(fallback,roundedBox(.63,.39,.025,0x07121b,.01),0,0,.06);
+ fallbackGlass.userData.autoOpeningKind="oled-display";
+ fallbackGlass.userData.autoOpeningNormal=new THREE.Vector3(0,0,1);
+ group.add(fallback);
+
+ const loader=new GLTFLoader();
+ const oledUrl="https://raw.githubusercontent.com/PM-killer/electronik_parts/main/oled.glb";
+ loader.load(oledUrl,gltf=>{
+  const model=gltf.scene.clone(true);
+  model.updateMatrixWorld(true);
+
+  // The repository's CAD models use the same Z-up convention as the ESP32.
+  // Convert to the simulator's Y-up world and convert meters to scene units.
+  const wrapper=new THREE.Group();
+  wrapper.scale.setScalar(100);
+  wrapper.rotation.x=-Math.PI/2;
+  wrapper.add(model);
+
+  let bounds=new THREE.Box3().setFromObject(wrapper);
+  if(bounds.isEmpty())throw new Error("OLED GLB contains no visible geometry.");
+  const center=bounds.getCenter(new THREE.Vector3());
+  wrapper.position.set(-center.x,-center.y,-center.z);
+  wrapper.updateMatrixWorld(true);
+  bounds=new THREE.Box3().setFromObject(wrapper);
+
+  model.traverse(child=>{
+   if(child.isMesh){
+    child.castShadow=true;
+    child.receiveShadow=true;
+    if(child.material){
+     const materials=Array.isArray(child.material)?child.material:[child.material];
+     materials.forEach(material=>{
+      material.side=THREE.DoubleSide;
+      material.needsUpdate=true;
+     });
+    }
+   }
+  });
+
+  // Mark the largest front-facing display surface for the automatic enclosure
+  // cutout. The actual GLB remains untouched visually.
+  let displayMesh=null;
+  let displayArea=0;
+  model.traverse(child=>{
+   if(!child.isMesh||!child.geometry)return;
+   const box=new THREE.Box3().setFromObject(child);
+   const size=box.getSize(new THREE.Vector3());
+   const area=size.x*size.y;
+   if(area>displayArea){displayArea=area;displayMesh=child;}
+  });
+  if(displayMesh){
+   displayMesh.userData.autoOpeningKind="oled-display";
+   displayMesh.userData.autoOpeningNormal=new THREE.Vector3(0,0,1);
+  }
+
+  group.remove(fallback);
+  group.add(wrapper);
+
+  // Find the four real black header contacts directly from the imported GLB.
+  // This avoids guessed offsets: each gold sleeve is placed at the exact
+  // center and angle of its matching black pin mesh.
+  const pinNames=["GND","VCC","SCL","SDA"];
+  const candidates=[];
+  model.updateMatrixWorld(true);
+  model.traverse(child=>{
+   if(!child.isMesh||!child.geometry)return;
+   const box=new THREE.Box3().setFromObject(child);
+   if(box.isEmpty())return;
+   const size=box.getSize(new THREE.Vector3());
+   const dims=[size.x,size.y,size.z].sort((a,b)=>a-b);
+   const length=dims[2];
+   const thickness=Math.max(.001,dims[0]);
+   // Header contacts are long and narrow. Ignore the connector housing,
+   // board, and other broad parts of the OLED assembly.
+   if(length<.16||length/thickness<2.8||dims[1]>Math.min(.24,length*.48))return;
+   const center=box.getCenter(new THREE.Vector3());
+   candidates.push({mesh:child,box,size,center,length,thickness});
+  });
+
+  // Prefer the four contacts grouped together at one edge of the OLED board.
+  // The pin row is normally the tightest cluster of four similarly-sized
+  // elongated meshes in this model.
+  let selectedPins=[];
+  if(candidates.length>=4){
+   candidates.sort((a,b)=>a.center.x-b.center.x);
+   let best=null;
+   for(let i=0;i<=candidates.length-4;i++){
+    const groupPins=candidates.slice(i,i+4);
+    const xs=groupPins.map(p=>p.center.x);
+    const gaps=[xs[1]-xs[0],xs[2]-xs[1],xs[3]-xs[2]];
+    const mean=gaps.reduce((a,b)=>a+b,0)/3;
+    const variance=gaps.reduce((a,b)=>a+(b-mean)**2,0)/3;
+    const ySpread=Math.max(...groupPins.map(p=>p.center.y))-Math.min(...groupPins.map(p=>p.center.y));
+    const zSpread=Math.max(...groupPins.map(p=>p.center.z))-Math.min(...groupPins.map(p=>p.center.z));
+    const score=variance*1000+ySpread*ySpread+zSpread*zSpread;
+    if(!best||score<best.score)best={pins:groupPins,score};
+   }
+   if(best)selectedPins=best.pins;
+  }
+
+  if(selectedPins.length===4){
+   selectedPins.forEach((contact,index)=>{
+    const name=pinNames[index];
+    const pin=addPin(group,name,{
+     x:contact.center.x,y:contact.center.y,z:contact.center.z
+    },name==="VCC"?"VCC":name==="GND"?"GND":"SIGNAL",true);
+    addOLEDNameLabel(pin,name);
+
+    const axis=new THREE.Vector3(
+     contact.size.x>=contact.size.y&&contact.size.x>=contact.size.z?1:0,
+     contact.size.y>=contact.size.x&&contact.size.y>=contact.size.z?1:0,
+     contact.size.z>=contact.size.x&&contact.size.z>=contact.size.y?1:0
+    );
+    const radius=Math.max(.018,Math.min(.045,contact.thickness*.52));
+    const sleeveLength=contact.length*.92;
+    const goldPin=new THREE.Mesh(
+     new THREE.CylinderGeometry(radius,radius,sleeveLength,20),
+     new THREE.MeshStandardMaterial({color:0xe6b84a,metalness:.82,roughness:.20})
+    );
+    goldPin.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
+    goldPin.position.set(0,0,0);
+    goldPin.castShadow=true;
+    goldPin.receiveShadow=true;
+    goldPin.visible=false; // Hide the decorative gold sleeve; keep the real GLB black pin visible.
+    goldPin.visible=false; // Hide the decorative gold sleeve; keep the real GLB black pin visible.
+    goldPin.userData.isOLEDHeaderPin=true;
+    pin.add(goldPin);
+
+    const target=pin.children.find(child=>child.userData.pinHitTarget);
+    if(target){
+     target.scale.set(radius*2.8,sleeveLength*.72,radius*2.8);
+     target.quaternion.copy(goldPin.quaternion);
+     target.position.set(0,0,0);
+    }
+   });
+   log("Detected and aligned gold sleeves to the four actual OLED header contacts.");
+  }else{
+   // Fallback for GLB variants where all four contacts are merged into one mesh.
+   const pinCenterX=(bounds.min.x+bounds.max.x)/2;
+   const pinY=bounds.min.y+Math.max(.035,(bounds.max.y-bounds.min.y)*.035);
+   const pinZ=bounds.max.z+Math.max(.025,(bounds.max.z-bounds.min.z)*.025);
+   pinNames.forEach((name,index)=>{
+    const pin=addPin(group,name,{x:pinCenterX+(index-1.5)*.254,y:pinY,z:pinZ},
+     name==="VCC"?"VCC":name==="GND"?"GND":"SIGNAL",true);
+    addOLEDNameLabel(pin,name);
+    const goldPin=new THREE.Mesh(
+     new THREE.CylinderGeometry(.035,.035,.68,20),
+     new THREE.MeshStandardMaterial({color:0xe6b84a,metalness:.82,roughness:.20})
+    );
+    goldPin.rotation.x=Math.PI/2;
+    goldPin.position.set(0,.08,-.17);
+    goldPin.visible=false; // Hide fallback gold sleeve too; only the original GLB contacts remain visible.
+    goldPin.userData.isOLEDHeaderPin=true;
+    pin.add(goldPin);
+    const target=pin.children.find(child=>child.userData.pinHitTarget);
+    if(target){target.scale.set(.55,.55,2.8);target.position.set(0,.08,-.17);}
+   });
+   log("OLED header meshes are merged; using fallback selectable pin positions.");
+  }
+
+  log("Loaded detailed OLED GLB with 4 selectable pins: GND, VCC, SCL, SDA.");
+  setStatus("OLED model loaded • Click GND, VCC, SCL or SDA; use Wire Mode to connect.");
+  updateWirePositions();
+ },undefined,error=>{
+  console.error("OLED GLB load failed:",error);
+  log("OLED GLB load failed: "+error.message+" • Showing built-in fallback model.");
+  setStatus("OLED model could not load • Check internet access to GitHub raw.");
+ });
+}
+
+function createSensor(group){
+ addMesh(group,roundedBox(.58,.46,.09,0x27745d,.035),0,0,0);
+
+ for(const x of [-.15,.15]){
+  addMesh(group,new THREE.Mesh(
+   new THREE.CylinderGeometry(.085,.085,.07,20),
+   mat(0x222b32)
+  ),x,.02,.08);
+ }
+
+ ["VCC","GND","OUT"].forEach((name,i)=>{
+  addPin(group,name,{
+   x:-.16+i*.16,y:-.25,z:.06
+  },name==="VCC"?"VCC":name==="GND"?"GND":"SIGNAL");
+ });
+}
+
+function createSpeaker(group){
+ addMesh(group,new THREE.Mesh(
+  new THREE.CylinderGeometry(.29,.29,.12,28),
+  mat(0x333b47)
+ ),0,0,0);
+
+ const speakerCone=addMesh(group,new THREE.Mesh(
+  new THREE.CylinderGeometry(.20,.20,.13,48),
+  mat(0x11151c)
+ ),0,.01,.02);
+ // The speaker's acoustic/front face points along its local +Y axis.
+ speakerCone.userData.autoOpeningKind="speaker";
+ speakerCone.userData.autoOpeningNormal=new THREE.Vector3(0,1,0);
+
+ addPin(group,"SPK+",{x:-.11,y:-.18,z:.10},"SIGNAL");
+ addPin(group,"SPK-",{x:.11,y:-.18,z:.10},"GND");
+}
+
+function createMic(group){
+ addMesh(group,new THREE.Mesh(
+  new THREE.CylinderGeometry(.14,.14,.32,20),
+  mat(0x9aa9b8,.65,.3)
+ ),0,0,0);
+
+ ["VCC","GND","OUT"].forEach((name,i)=>{
+  addPin(group,name,{
+   x:-.14+i*.14,y:-.20,z:.07
+  },name==="VCC"?"VCC":name==="GND"?"GND":"SIGNAL");
+ });
+}
+
+/* ROBOT PARTS */
+
+function createRobotPart(type){
+ const group=new THREE.Group();
+
+ switch(type){
+  case "body":
+   addMesh(group,roundedBox(1.45,1.65,.78,0x283b53,.15),0,0,0);
+   addMesh(group,roundedBox(1.18,1.28,.055,0x111722,.08),0,.02,.42);
+   break;
+
+  case "head":
+   addMesh(group,roundedBox(1.38,1.05,.70,0x303d50,.16),0,0,0);
+   addMesh(group,roundedBox(1.16,.80,.055,0x090f19,.08),0,0,.38);
+
+   for(const x of [-.29,.29]){
+    addMesh(group,new THREE.Mesh(
+     new THREE.SphereGeometry(.12,20,14),
+     mat(0x39bfff,.1,.25)
+    ),x,.04,.45);
+   }
+   break;
+
+  case "hand":
+   addMesh(group,roundedBox(.45,.25,.22,0x8498b2,.07),0,0,0);
+   for(let i=0;i<4;i++){
+    addMesh(group,roundedBox(.07,.30,.09,0xb0bdcc,.025),-.15+i*.10,-.22,0);
+   }
+   break;
+
+  case "arm":
+   addMesh(group,roundedBox(.28,.92,.28,0x6d829c,.07),0,0,0);
+   addMesh(group,new THREE.Mesh(
+    new THREE.SphereGeometry(.19,20,14),mat(0x9caec2)
+   ),0,-.50,0);
+   break;
+
+  case "leg":
+   addMesh(group,roundedBox(.34,.90,.36,0x60758e,.07),0,0,0);
+   addMesh(group,roundedBox(.58,.22,.60,0x34465d,.07),0,-.50,.06);
+   break;
+
+  case "wheel":{
+   const wheel=new THREE.Mesh(
+    new THREE.CylinderGeometry(.42,.42,.16,32),mat(0x171b22)
+   );
+   wheel.rotation.z=Math.PI/2;
+   addMesh(group,wheel,0,0,0);
+
+   const hub=new THREE.Mesh(
+    new THREE.CylinderGeometry(.16,.16,.18,24),mat(0x8795a8)
+   );
+   hub.rotation.z=Math.PI/2;
+   addMesh(group,hub,0,0,0);
+   break;
+  }
+
+  case "cube":
+   addMesh(group,roundedBox(.72,.72,.72,0x4c9bd4,.10),0,0,0);
+   break;
+
+  case "sphere":
+   addMesh(group,new THREE.Mesh(
+    new THREE.SphereGeometry(.42,24,18),mat(0x4c9bd4)
+   ),0,0,0);
+   break;
+
+  case "cylinder":
+   addMesh(group,new THREE.Mesh(
+    new THREE.CylinderGeometry(.34,.34,.82,24),mat(0x4c9bd4)
+   ),0,0,0);
+   break;
+
+  case "servo":
+   createServo(group);
+   break;
+
+  case "joint":
+   addMesh(group,new THREE.Mesh(
+    new THREE.SphereGeometry(.25,20,16),mat(0xb1bdca,.65)
+   ),0,0,0);
+   break;
+
+  case "esp32":
+   createESP32(group);
+   break;
+
+  case "oled":
+   createOLED(group);
+   break;
+
+  case "sensor":
+   createSensor(group);
+   break;
+
+  case "speaker":
+   createSpeaker(group);
+   break;
+
+  case "mic":
+   createMic(group);
+   break;
+ }
+
+ return group;
+}
+
+/* BODY SHELL BUILDER + SERVO ATTACHMENTS */
+
+function makePlate(width,height,thickness,holes=[],color=0x283b53,options={}){
+ // A softly radiused outline and a small bevel make the enclosure look like a
+ // molded/printed electronics case rather than six razor-sharp flat slabs.
+ const shape=new THREE.Shape();
+ const r=Math.max(.008,Math.min(.055,width*.045,height*.045));
+ shape.moveTo(-width/2+r,-height/2);
+ shape.lineTo(width/2-r,-height/2);
+ shape.absarc(width/2-r,-height/2+r,r,-Math.PI/2,0,false);
+ shape.lineTo(width/2,height/2-r);
+ shape.absarc(width/2-r,height/2-r,r,0,Math.PI/2,false);
+ shape.lineTo(-width/2+r,height/2);
+ shape.absarc(-width/2+r,height/2-r,r,Math.PI/2,Math.PI,false);
+ shape.lineTo(-width/2,-height/2+r);
+ shape.absarc(-width/2+r,-height/2+r,r,Math.PI,Math.PI*1.5,false);
+ shape.closePath();
+ for(const hole of holes){
+  const path=new THREE.Path();
+  if(hole.type==="circle"){
+   path.absarc(hole.x,hole.y,hole.r,0,Math.PI*2,true);
+  }else{
+   const x=hole.x,y=hole.y,w=hole.w,h=hole.h;
+   path.moveTo(x-w/2,y-h/2);path.lineTo(x-w/2,y+h/2);
+   path.lineTo(x+w/2,y+h/2);path.lineTo(x+w/2,y-h/2);path.lineTo(x-w/2,y-h/2);
+  }
+  shape.holes.push(path);
+ }
+ const bevel=options.noEdgeBevel?0:Math.min(.018,thickness*.12,r*.28);
+ const geometry=new THREE.ExtrudeGeometry(shape,{
+  depth:thickness,bevelEnabled:bevel>.002,bevelSegments:2,
+  steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:12
+ });
+ geometry.translate(0,0,-thickness/2);
+ const mesh=new THREE.Mesh(geometry,mat(color,.25,.48));
+ mesh.castShadow=true;mesh.receiveShadow=true;
+ return mesh;
+}
+
+function buildHollowShell(width,height,depth,wall,options={}){
+ const group=new THREE.Group();
+ const frontHoles=[];
+ if(options.display)frontHoles.push({type:"rect",x:0,y:height*.19,w:width*.48,h:height*.27});
+ if(options.mic)frontHoles.push({type:"circle",x:-width*.31,y:-height*.25,r:Math.min(width,height)*.055});
+ if(options.speaker){
+  const r=Math.min(width,height)*.018;
+  for(let row=0;row<3;row++)for(let col=0;col<5;col++)frontHoles.push({type:"circle",x:width*.19+col*r*2.7,y:-height*.25+row*r*2.7,r});
+ }
+ if(options.extra)frontHoles.push({type:"rect",x:options.extra.x,y:options.extra.y,w:options.extra.w,h:options.extra.h});
+ // Front and rear panels
+ const front=makePlate(width,height,wall,frontHoles);
+ front.position.z=depth/2-wall/2;group.add(front);
+ const back=makePlate(width,height,wall,[],0x26374d);
+ back.rotation.y=Math.PI;back.position.z=-depth/2+wall/2;group.add(back);
+ // Side panels: right side gets the USB-C slot
+ const sideHoles=options.usb?[{type:"rect",x:0,y:-height*.18,w:Math.min(depth*.30,.42),h:Math.min(height*.10,.16)}]:[];
+ const sideRight=makePlate(depth-2*wall,height-2*wall,wall,sideHoles,0x2d4058);
+ sideRight.rotation.y=Math.PI/2;sideRight.position.set(width/2-wall/2,0,0);group.add(sideRight);
+ const sideLeft=makePlate(depth-2*wall,height-2*wall,wall,[],0x2d4058);
+ sideLeft.rotation.y=-Math.PI/2;sideLeft.position.set(-width/2+wall/2,0,0);group.add(sideLeft);
+ // Top and bottom panels close the shell while keeping the inside hollow.
+ const top=makePlate(width-2*wall,depth-2*wall,wall,[],0x344a65);
+ top.rotation.x=-Math.PI/2;top.position.y=height/2-wall/2;group.add(top);
+ const bottom=makePlate(width-2*wall,depth-2*wall,wall,[],0x202f43);
+ bottom.rotation.x=Math.PI/2;bottom.position.y=-height/2+wall/2;group.add(bottom);
+ // Inner corner ribs reinforce the enclosure.
+ const ribGeo=new THREE.BoxGeometry(wall*.65,height-2*wall,wall*.65);
+ for(const x of [-width/2+wall,width/2-wall])for(const z of [-depth/2+wall,depth/2-wall]){
+  const rib=new THREE.Mesh(ribGeo,mat(0x1d2b3d,.2,.6));rib.position.set(x,0,z);rib.castShadow=true;group.add(rib);
+ }
+ group.userData.shellDimensions={width,height,depth,wall};
+ return group;
+}
+
+function getComponentWorldBounds(obj){
+ obj.group.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(obj.group);
+ return box.isEmpty()?null:box;
+}
+
+// Geometry scale used by this project: 1 scene unit = 10 mm.
+const MM_TO_UNITS = 0.1;
+function mmToUnits(mm){ return Number(mm) * MM_TO_UNITS; }
+
+function calculateAutoBody(){
+ const parts=objects.filter(o=>o.type!=='body'&&!o.shell);
+ if(!parts.length)throw new Error('Add at least one component before building the body.');
+ const total=new THREE.Box3();
+ const records=[];
+ for(const obj of parts){
+  const box=getComponentWorldBounds(obj);
+  if(!box||box.isEmpty())continue;
+  total.union(box);
+
+  // OLED cutout uses only the display glass. Speaker cutout uses its front cone.
+  let openingBox=box.clone();
+  let openingKind=obj.type;
+  let openingNormal=null;
+  if(obj.type==='oled'||obj.type==='speaker'){
+   obj.group.updateMatrixWorld(true);
+   let target=null;
+   obj.group.traverse(child=>{
+    if(child.isMesh&&child.userData.autoOpeningKind){
+     target=child;
+    }
+   });
+   if(target){
+    openingBox.setFromObject(target);
+    openingKind=target.userData.autoOpeningKind;
+    openingNormal=target.userData.autoOpeningNormal
+      ?target.userData.autoOpeningNormal.clone().transformDirection(target.matrixWorld).normalize()
+      :null;
+   }
+  }
+  records.push({obj,box,openingBox,openingKind,openingNormal});
+ }
+ if(total.isEmpty())throw new Error('Could not calculate component bounds.');
+
+ const wall=Math.max(.04,Number($('bodyThickness').value)||.12);
+ const clearance=Math.max(mmToUnits(.5),mmToUnits(Number($('bodyClearance').value)||.5));
+ const innerMin=total.min.clone().addScalar(-clearance);
+ const innerMax=total.max.clone().addScalar(clearance);
+ const min=innerMin.clone().addScalar(-wall);
+ const max=innerMax.clone().addScalar(wall);
+ const size=max.clone().sub(min);
+ const center=min.clone().add(max).multiplyScalar(.5);
+ const width=Math.max(.7,size.x),height=Math.max(.7,size.y),depth=Math.max(.7,size.z);
+ const faces={front:[],back:[],right:[],left:[],top:[],bottom:[]};
+
+ const supported=new Set(['oled','speaker','mic','sensor']);
+ const faceCandidates=[
+  {name:'front',axis:'z',sign:1,gap:b=>innerMax.z-b.max.z,project:b=>({x:(b.min.x+b.max.x)/2-center.x,y:(b.min.y+b.max.y)/2-center.y,w:b.max.x-b.min.x,h:b.max.y-b.min.y})},
+  {name:'back',axis:'z',sign:-1,gap:b=>b.min.z-innerMin.z,project:b=>({x:-((b.min.x+b.max.x)/2-center.x),y:(b.min.y+b.max.y)/2-center.y,w:b.max.x-b.min.x,h:b.max.y-b.min.y})},
+  {name:'right',axis:'x',sign:1,gap:b=>innerMax.x-b.max.x,project:b=>({x:-((b.min.z+b.max.z)/2-center.z),y:(b.min.y+b.max.y)/2-center.y,w:b.max.z-b.min.z,h:b.max.y-b.min.y})},
+  {name:'left',axis:'x',sign:-1,gap:b=>b.min.x-innerMin.x,project:b=>({x:(b.min.z+b.max.z)/2-center.z,y:(b.min.y+b.max.y)/2-center.y,w:b.max.z-b.min.z,h:b.max.y-b.min.y})},
+  {name:'top',axis:'y',sign:1,gap:b=>innerMax.y-b.max.y,project:b=>({x:(b.min.x+b.max.x)/2-center.x,y:-((b.min.z+b.max.z)/2-center.z),w:b.max.x-b.min.x,h:b.max.z-b.min.z})},
+  {name:'bottom',axis:'y',sign:-1,gap:b=>b.min.y-innerMin.y,project:b=>({x:(b.min.x+b.max.x)/2-center.x,y:(b.min.z+b.max.z)/2-center.z,w:b.max.x-b.min.x,h:b.max.z-b.min.z})}
+ ];
+
+ for(const {obj,box,openingBox,openingKind,openingNormal} of records){
+  if(!supported.has(obj.type))continue;
+
+  let nearest=null;
+  if(openingNormal){
+   // Choose the enclosure face the display/speaker is actually facing.
+   const components={x:openingNormal.x,y:openingNormal.y,z:openingNormal.z};
+   const axis=Object.keys(components).sort((a,b)=>Math.abs(components[b])-Math.abs(components[a]))[0];
+   const sign=components[axis]>=0?1:-1;
+   nearest=faceCandidates.find(face=>face.axis===axis&&face.sign===sign)||null;
+  }
+  // Other modules, or a component with no tagged front face, use the nearest side.
+  if(!nearest){
+   for(const face of faceCandidates){
+    const gap=face.gap(box);
+    if(!nearest||gap<nearest.gap)nearest={...face,gap};
+   }
+  }else{
+   nearest={...nearest,gap:nearest.gap(box)};
+  }
+
+  if(!nearest||nearest.gap>clearance+mmToUnits(.25))continue;
+
+  // Project the visible OLED window or speaker cone, not the whole PCB/casing.
+  const p=nearest.project(openingBox);
+  const extra=clearance;
+  let hole;
+  if(openingKind==='speaker'){
+   // One circular acoustic port, centered directly in front of the speaker cone.
+   const radius=Math.max(mmToUnits(1),Math.min(p.w,p.h)/2+extra);
+   hole={type:'circle',r:radius,w:radius*2,h:radius*2};
+  }else{
+   const w=Math.max(mmToUnits(1),p.w+extra*2);
+   const h=Math.max(mmToUnits(1),p.h+extra*2);
+   hole={type:openingKind==='mic'||openingKind==='sensor'?'circle':'rect',w,h,
+    r:Math.min(w,h)/2};
+  }
+
+  const faceSize=(nearest.name==='front'||nearest.name==='back')
+   ?{w:width-2*wall,h:height-2*wall}
+   :(nearest.name==='left'||nearest.name==='right')
+    ?{w:depth-2*wall,h:height-2*wall}
+    :{w:width-2*wall,h:depth-2*wall};
+  const safeW=Math.min(hole.w,Math.max(.05,faceSize.w-wall*.25));
+  const safeH=Math.min(hole.h,Math.max(.05,faceSize.h-wall*.25));
+  const safeX=Math.max(-faceSize.w/2+safeW/2,Math.min(faceSize.w/2-safeW/2,p.x));
+  const safeY=Math.max(-faceSize.h/2+safeH/2,Math.min(faceSize.h/2-safeH/2,p.y));
+  faces[nearest.name].push({
+   type:hole.type,x:safeX,y:safeY,w:safeW,h:safeH,
+   r:Math.min(hole.r,safeW/2,safeH/2),component:obj.type
+  });
+ }
+ return {width,height,depth,wall,clearance,center,faces,
+  holes:Object.values(faces).reduce((n,list)=>n+list.length,0)};
+}
+
+function makeRoundedRectShape(width,height,radius,clockwise=false){
+ const r=Math.max(.006,Math.min(radius,width*.49,height*.49));
+ const shape=new THREE.Shape();
+ if(!clockwise){
+  shape.moveTo(-width/2+r,-height/2);
+  shape.lineTo(width/2-r,-height/2);
+  shape.absarc(width/2-r,-height/2+r,r,-Math.PI/2,0,false);
+  shape.lineTo(width/2,height/2-r);
+  shape.absarc(width/2-r,height/2-r,r,0,Math.PI/2,false);
+  shape.lineTo(-width/2+r,height/2);
+  shape.absarc(-width/2+r,height/2-r,r,Math.PI/2,Math.PI,false);
+  shape.lineTo(-width/2,-height/2+r);
+  shape.absarc(-width/2+r,-height/2+r,r,Math.PI,Math.PI*1.5,false);
+ }else{
+  // Clockwise contour for an inner shell void.
+  shape.moveTo(-width/2+r,-height/2);
+  shape.lineTo(-width/2,height/2-r);
+  shape.absarc(-width/2+r,height/2-r,r,Math.PI,Math.PI/2,true);
+  shape.lineTo(width/2-r,height/2);
+  shape.absarc(width/2-r,height/2-r,r,Math.PI/2,0,true);
+  shape.lineTo(width/2,-height/2+r);
+  shape.absarc(width/2-r,-height/2+r,r,0,-Math.PI/2,true);
+  shape.lineTo(-width/2+r,-height/2);
+  shape.absarc(-width/2+r,-height/2+r,r,-Math.PI/2,-Math.PI,true);
+ }
+ shape.closePath();
+ return shape;
+}
+
+function buildAutoShellGeometry(data){
+ const {width,height,depth,wall,faces}=data;
+ const group=new THREE.Group();
+ const cornerRadius=Math.min(.16,Math.max(.055,Math.min(width,height)*.075));
+ const innerRadius=Math.max(.025,cornerRadius-wall*.72);
+
+ // One continuous rounded-rectangle ring forms all four side walls. Its inner
+ // contour is hollow, while its outer contour supplies the molded corner fillet.
+ const sideShape=makeRoundedRectShape(width,height,cornerRadius);
+ const innerPath=makeRoundedRectShape(width-2*wall,height-2*wall,innerRadius,true);
+ sideShape.holes.push(innerPath);
+ const sideGeometry=new THREE.ExtrudeGeometry(sideShape,{
+  depth:Math.max(.1,depth-wall),bevelEnabled:true,bevelSegments:3,
+  steps:1,bevelSize:.012,bevelThickness:.012,curveSegments:24
+ });
+ sideGeometry.translate(0,0,-depth/2);
+ const shell=new THREE.Mesh(sideGeometry,mat(0x2d4058,.25,.48));
+ shell.castShadow=true;shell.receiveShadow=true;
+ shell.userData.bodyFace='shell';
+ shell.userData.bodyShell=true;
+ group.add(shell);
+
+ // One front cap closes the continuous shell. It is not four separate walls;
+ // keeping this cap as a single face also allows the existing section-view toggle.
+ const front=makePlate(width,height,wall,faces.front||[],0x2d4058);
+ front.position.z=depth/2-wall/2;
+ front.userData.bodyFace='front';
+ front.userData.bodyShell=true;
+ group.add(front);
+
+ // The complete rear face is a single removable door, not a cut-out patch.
+ const doorClearance=mmToUnits(.5);
+ // Keep the 0.5 mm clearance exact: disable the edge bevel on this part,
+ // because an extrusion bevel would grow the door outline into the gap.
+ const doorW=Math.max(.25,width-2*wall-2*doorClearance);
+ const doorH=Math.max(.25,height-2*wall-2*doorClearance);
+ const door=makePlate(doorW,doorH,wall,faces.back||[],0x405a78,{noEdgeBevel:true});
+ door.userData.bodyFace='door';
+ door.userData.bodyDoor=true;
+ door.userData.doorSize={width:doorW,height:doorH,thickness:wall,clearancePerSide:doorClearance,clearanceMmPerSide:0.5};
+ door.rotation.y=Math.PI;
+ door.position.set(0,0,-depth/2+wall/2);
+ group.add(door);
+ const pull=new THREE.Mesh(new THREE.BoxGeometry(Math.min(.42,doorW*.32),.055,.035),mat(0x18283a,.3,.45));
+ pull.position.set(0,-doorH*.38,-depth/2+wall/2-wall*.52);
+ pull.userData.bodyDoor=true;pull.userData.bodyFace='door';group.add(pull);
+
+ group.userData.shellDimensions={width,height,depth,wall,shape:'single-rounded-shell',cornerRadius,doorWidth:doorW,doorHeight:doorH,doorClearancePerSide:doorClearance,doorClearanceMmPerSide:0.5};
+ group.userData.autoGenerated=true;
+ return group;
+}
+
+// Keep a single automatically generated enclosure and replace its geometry on refit.
+let autoBodyObject=null;
+let autoBodyUpdating=false;
+
+// Body display controls intentionally affect only the generated enclosure group.
+function setBodyDisplay(){
+ if(!autoBodyObject||!autoBodyObject.group)return;
+ const hideBody=!!$('hideBodyOnly')?.checked;
+ const sectionView=!!$('bodySectionView')?.checked;
+ autoBodyObject.group.visible=!hideBody;
+ autoBodyObject.group.traverse(child=>{
+  if(child.isMesh&&child.userData.bodyFace){
+   child.visible=!(sectionView&&child.userData.bodyFace==='front');
+  }
+ });
+ setStatus(hideBody?'Body hidden • components remain visible':sectionView?'Body section view • front wall hidden':'Body visible');
+}
+
+function fitBodyNow(recordHistory=true){
+ if(autoBodyUpdating)return;
+ if(!scene){setStatus('Start the 3D workspace first.');return;}
+ autoBodyUpdating=true;
+ try{
+  const data=calculateAutoBody();
+  const newGroup=buildAutoShellGeometry(data);
+  newGroup.position.copy(data.center);
+  if(autoBodyObject&&objects.includes(autoBodyObject)){
+   const oldGroup=autoBodyObject.group;
+   scene.remove(oldGroup);
+   oldGroup.traverse(child=>{
+    if(child.geometry)child.geometry.dispose();
+    if(child.material){
+     if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());
+     else child.material.dispose();
+    }
+   });
+   autoBodyObject.group=newGroup;
+   autoBodyObject.shellOptions={auto:true,clearance:data.clearance};
+   autoBodyObject.autoFit=true;
+   newGroup.userData.partId=autoBodyObject.id;
+  }else{
+   const id=nextId++;
+   newGroup.userData.partId=id;
+   autoBodyObject={
+    id,type:'body',name:'AUTO BODY '+id,group:newGroup,
+    customGeometry:true,shell:true,autoFit:true,
+    shellOptions:{auto:true,clearance:data.clearance}
+   };
+   objects.push(autoBodyObject);
+  }
+  scene.add(newGroup);
+  setBodyDisplay();
+  updateObjectList();
+  updateProperties();
+  updateWirePositions();
+  const openingCount=data.holes;
+  setStatus(`Body built • ${data.width.toFixed(2)} × ${data.height.toFixed(2)} × ${data.depth.toFixed(2)} • ${openingCount} opening(s)`);
+  log(`Built/refitted hollow body around ${objects.filter(o=>o.type!=='body').length} component(s); ${openingCount} detected opening(s) across six faces.`);
+  if(recordHistory)saveHistory();
+  return autoBodyObject;
+ }catch(error){
+  console.error('Body builder error:',error);
+  setStatus('Body builder error: '+error.message);
+  log('Body builder error: '+error.message);
+  if(recordHistory)alert('Could not build body: '+error.message);
+  return null;
+ }finally{
+  autoBodyUpdating=false;
+ }
+}
+
+function buildBodyFromPanel(){
+ return fitBodyNow(true);
+}
+
+function maybeUpdateAutoBody(){
+ if(!autoBodyObject||!$('autoUpdateBody')?.checked||autoBodyUpdating)return;
+ if(window.__autoBodyFrame)return;
+ window.__autoBodyFrame=requestAnimationFrame(()=>{
+  window.__autoBodyFrame=null;
+  fitBodyNow(false);
+ });
+}
+
+
+function exportBodySTL(){
+ if(!autoBodyObject||!autoBodyObject.group){
+  setStatus('Build the automatic body before exporting STL.');
+  alert('Build the automatic body first.');
+  return;
+ }
+ try{
+  const dims=autoBodyObject.group.userData.shellDimensions;
+  if(!dims)throw new Error('Body dimensions are missing. Rebuild the body first.');
+  const printRoot=new THREE.Group();
+  const bodyForPrint=new THREE.Group();
+  const doorMeshes=[];
+  autoBodyObject.group.updateMatrixWorld(true);
+  autoBodyObject.group.children.forEach(child=>{
+   if(child.userData.bodyDoor){
+    if(child.isMesh)doorMeshes.push(child);
+    return;
+   }
+   if(!child.isMesh)return;
+   const clone=child.clone();
+   clone.geometry=child.geometry.clone();
+   clone.material=Array.isArray(child.material)?child.material.map(m=>m.clone()):child.material.clone();
+   bodyForPrint.add(clone);
+  });
+  // Rotate the enclosure so its bottom wall is on the printer's Z=0 build plane.
+  bodyForPrint.rotation.x=Math.PI/2;
+  bodyForPrint.position.z=dims.height/2;
+  printRoot.add(bodyForPrint);
+  // Place the complete rear-side door panel flat beside the enclosure, also resting on Z=0.
+  const doorSource=doorMeshes.find(m=>m.userData.bodyDoor&&m.geometry&&m.geometry.type==='ExtrudeGeometry');
+  if(doorSource){
+   const door=doorSource.clone();
+   door.geometry=doorSource.geometry.clone();
+   door.material=Array.isArray(doorSource.material)?doorSource.material.map(m=>m.clone()):doorSource.material.clone();
+   door.rotation.set(0,0,0);
+   door.position.set(dims.width/2+(dims.doorWidth||1)/2+.35,0,dims.wall/2);
+   printRoot.add(door);
+  }
+  // Include the small finger-pull as part of the same flat door print area.
+  const pullSource=doorMeshes.find(m=>m.userData.bodyDoor&&m.geometry&&m.geometry.type==='BoxGeometry');
+  if(pullSource){
+   const pull=pullSource.clone();
+   pull.geometry=pullSource.geometry.clone();
+   pull.material=Array.isArray(pullSource.material)?pullSource.material.map(m=>m.clone()):pullSource.material.clone();
+   pull.rotation.set(0,0,0);
+   pull.position.set(dims.width/2+(dims.doorWidth||1)/2+.35,-(dims.doorHeight||.5)*.38,dims.wall/2+(dims.wall||.12)/2+.02);
+   printRoot.add(pull);
+  }
+  printRoot.updateMatrixWorld(true);
+  const exporter=new STLExporter();
+  const stl=exporter.parse(printRoot,{binary:true});
+  const blob=new Blob([stl],{type:'model/stl'});
+  download(blob,'robosim_body_with_flat_door.stl');
+  setStatus('STL exported • body on base plane + complete rear-side door laid flat beside it.');
+  log('Exported enclosure STL with the complete rear-side door placed flat on the printer build plane.');
+ }catch(error){
+  console.error('STL export failed:',error);
+  setStatus('STL export failed: '+error.message);
+  alert('STL export failed: '+error.message);
+ }
+}
+
+function attachServoHead(group,attachment){
+ if(!attachment||attachment==='none'||attachment==='horn')return;
+ const head=createRobotPart(attachment==='robot-head'?'head':attachment==='wheel'?'wheel':'arm');
+ head.scale.setScalar(attachment==='wheel'?.82:attachment==='robot-head'?.58:.72);
+ head.position.set(0,attachment==='wheel'?.58:.62,0);
+ if(attachment==='wheel')head.rotation.z=Math.PI/2;
+ head.userData.servoAttachment=true;
+ group.add(head);
+}
+
+function chooseServoAttachment(){
+ const answer=prompt(`Choose what the servo output should carry:\n1 = Wheel (car drive/steering)\n2 = Robot head\n3 = Arm\n4 = Servo horn only\n0 = Empty servo`,'1');
+ if(answer===null)return null;
+ return ({'1':'wheel','2':'robot-head','3':'arm','4':'horn','0':'none'})[answer.trim()]||'wheel';
+}
+
+
+/* OBJECTS */
+
+function defaultHeight(type){
+ const heights={
+  body:.85,head:.65,hand:.25,arm:.48,leg:.48,wheel:.42,
+  cube:.38,sphere:.42,cylinder:.42,servo:.25,joint:.25,
+  esp32:.75,oled:.30,sensor:.25,speaker:.15,mic:.18
+ };
+ return heights[type]??.5;
+}
+
+function addPart(type,update=true,position=null){
+ let attachmentType=null;
+ if(type==="servo"){
+  attachmentType=chooseServoAttachment();
+  if(attachmentType===null)return null;
+ }
+ const group=createRobotPart(type);
+ if(type==="servo")attachServoHead(group,attachmentType);
+
+ group.position.copy(position||new THREE.Vector3(
+  (Math.random()-.5)*2,
+  defaultHeight(type),
+  (Math.random()-.5)*2
+ ));
+
+ scene.add(group);
+
+ const id=nextId++;
+ group.userData.partId=id;
+
+ const obj={
+  id,
+  type,
+  name:type.toUpperCase()+" "+id,
+  group,
+  ...(type==="servo"?{attachmentType}: {})
+ };
+
+ objects.push(obj);
+
+ if(update){
+  selectObject(obj);
+  updateObjectList();
+  saveHistory();
+  maybeUpdateAutoBody();
+ }
+
+ log("Added "+obj.name);
+ setStatus("Added "+obj.name);
+ return obj;
+}
+
+function updateObjectList(){
+ const el=$("objectList");
+ el.innerHTML="";
+
+ objects.forEach(obj=>{
+  const row=document.createElement("div");
+  row.className="object-row";
+  if(selected===obj)row.classList.add("selected");
+  if(selectedObjects.has(obj))row.classList.add("multi");
+
+  const name=document.createElement("span");
+  name.textContent=obj.name;
+
+  const btn=document.createElement("button");
+  btn.textContent="Select";
+  btn.onclick=event=>selectObject(obj,event.shiftKey);
+
+  row.append(name,btn);
+  el.append(row);
+ });
+}
+
+function selectObject(obj,addToSelection=false){
+ if(selectedWire)setSelectedWire(null);
+ if(!addToSelection)selectedObjects.clear();
+
+ if(!obj){
+  selected=null;
+  selectedObjects.clear();
+ }else if(addToSelection&&selectedObjects.has(obj)){
+  selectedObjects.delete(obj);
+  if(selected===obj)selected=[...selectedObjects].pop()||null;
+ }else{
+  selectedObjects.add(obj);
+  selected=obj;
+ }
+
+ if(!selectedObjects.size)selected=null;
+
+ updateObjectList();
+ updateProperties();
+
+ objects.forEach(o=>{
+  o.group.traverse(child=>{
+   if(child.isMesh&&child.material&&child.material.emissive){
+    child.material.emissive.setHex(
+     selectedObjects.has(o)?0x172b43:0x000000
+    );
+   }
+  });
+ });
+
+ setStatus(
+  selectedObjects.size>1
+   ?selectedObjects.size+" objects selected"
+   :selected?selected.name+" selected":"Nothing selected"
+ );
+}
+
+function updateProperties(){
+ const el=$("properties");
+
+ if(!selected){
+  el.innerHTML='<p class="hint">Select an object in the 3D view or object list.</p>';
+  return;
+ }
+
+ const p=selected.group.position;
+ const s=selected.group.scale;
+ const r=selected.group.rotation;
+
+ el.innerHTML=`
+  <b>${selected.name}</b>
+  <p class="hint">${selectedObjects.size} selected</p>
+  <p><label>Position X</label> <input id="px" type="number" step=".1" value="${p.x.toFixed(2)}"></p>
+  <p><label>Position Y</label> <input id="py" type="number" step=".1" value="${p.y.toFixed(2)}"></p>
+  <p><label>Position Z</label> <input id="pz" type="number" step=".1" value="${p.z.toFixed(2)}"></p>
+  <p><label>Scale X</label> <input id="sx" type="number" step=".1" min=".1" value="${s.x.toFixed(2)}"></p>
+  <p><label>Scale Y</label> <input id="sy" type="number" step=".1" min=".1" value="${s.y.toFixed(2)}"></p>
+  <p><label>Scale Z</label> <input id="sz" type="number" step=".1" min=".1" value="${s.z.toFixed(2)}"></p>
+  <hr>
+  <p><label>Rotation X (degrees)</label> <input id="rx" type="number" step="1" value="${THREE.MathUtils.radToDeg(r.x).toFixed(1)}"></p>
+  <p><label>Rotation Y (degrees)</label> <input id="ry" type="number" step="1" value="${THREE.MathUtils.radToDeg(r.y).toFixed(1)}"></p>
+  <p><label>Rotation Z (degrees)</label> <input id="rz" type="number" step="1" value="${THREE.MathUtils.radToDeg(r.z).toFixed(1)}"></p>
+  <button class="primary" id="applyProps" style="width:100%">Apply Changes</button>
+ `;
+
+ $("applyProps").onclick=()=>{
+  const val=id=>Number($(id).value)||0;
+
+  const p0=selected.group.position.clone();
+
+  const dx=val("px")-p0.x;
+  const dy=val("py")-p0.y;
+  const dz=val("pz")-p0.z;
+
+  selectedObjects.forEach(obj=>{
+   obj.group.position.x+=dx;
+   obj.group.position.y+=dy;
+   obj.group.position.z+=dz;
+  });
+
+  selected.group.scale.set(
+   Math.max(.1,val("sx")),
+   Math.max(.1,val("sy")),
+   Math.max(.1,val("sz"))
+  );
+  selected.group.rotation.set(
+   THREE.MathUtils.degToRad(val("rx")),
+   THREE.MathUtils.degToRad(val("ry")),
+   THREE.MathUtils.degToRad(val("rz"))
+  );
+
+  updateWirePositions();
+  updateProperties();
+  saveHistory();
+  maybeUpdateAutoBody();
+  log("Updated "+selected.name);
+ };
+}
+
+/* DELETE */
+
+function deleteSelected(){
+ if(selectedWire){
+  const wire=selectedWire;
+  removeWire(wire);
+  log("Deleted selected wire.");
+  return;
+ }
+ if(!selectedObjects.size)return;
+
+ const deletedSet=new Set(selectedObjects);
+
+ wireConnections=wireConnections.filter(connection=>{
+  const a=objects.find(o=>o.group===connection.first.userData.ownerGroup);
+  const b=objects.find(o=>o.group===connection.second.userData.ownerGroup);
+
+  if(deletedSet.has(a)||deletedSet.has(b)){
+   scene.remove(connection.mesh);
+   if(selectedWire===connection)selectedWire=null;
+   return false;
+  }
+  return true;
+ });
+
+ [...deletedSet].forEach(obj=>{
+  scene.remove(obj.group);
+  if(obj===autoBodyObject)autoBodyObject=null;
+ });
+ objects=objects.filter(obj=>!deletedSet.has(obj));
+
+ selectedObjects.clear();
+ selected=null;
+
+ updateObjectList();
+ updateProperties();
+ updateWireList();
+ saveHistory();
+ maybeUpdateAutoBody();
+
+ log("Deleted selected objects.");
+}
+
+/* WIRES */
+
+function getWireObstacleBoxes(firstPin,secondPin){
+ const ignored=new Set([
+  firstPin.userData.ownerGroup,
+  secondPin.userData.ownerGroup
+ ]);
+ const boxes=[];
+ for(const obj of objects){
+  if(!obj.group||ignored.has(obj.group)||obj.autoFit||obj.shell)continue;
+  obj.group.updateWorldMatrix(true,true);
+  const box=new THREE.Box3().setFromObject(obj.group);
+  if(!box.isEmpty()){
+   box.expandByScalar(.075);
+   boxes.push(box);
+  }
+ }
+ return boxes;
+}
+
+function wireCurveIsClear(curve,boxes){
+ const samples=curve.getPoints(90);
+ for(let i=2;i<samples.length-2;i++){
+  const point=samples[i];
+  for(const box of boxes){
+   if(box.containsPoint(point))return false;
+  }
+ }
+ return true;
+}
+
+function buildWireCurve(start,end,firstPin,secondPin){
+ const boxes=getWireObstacleBoxes(firstPin,secondPin);
+ const midpoint=start.clone().add(end).multiplyScalar(.5);
+ const span=start.distanceTo(end);
+ const topY=Math.max(start.y,end.y,...boxes.map(box=>box.max.y));
+ const bottomY=Math.min(start.y,end.y,...boxes.map(box=>box.min.y));
+ const lateralDirs=[
+  new THREE.Vector3(0,0,0),
+  new THREE.Vector3(1,0,0),new THREE.Vector3(-1,0,0),
+  new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,-1),
+  new THREE.Vector3(1,0,1).normalize(),new THREE.Vector3(-1,0,1).normalize(),
+  new THREE.Vector3(1,0,-1).normalize(),new THREE.Vector3(-1,0,-1).normalize()
+ ];
+ const heights=[.18,.32,.5,.75,1.05,1.45,2.0];
+ const offsets=[0,.18,.38,.65,1.0];
+ const candidates=[];
+
+ // Test both routes: over the components and underneath the components.
+ for(const direction of [1,-1]){
+  for(const height of heights){
+   for(const offset of offsets){
+    for(const dir of lateralDirs){
+     const lift=direction>0?topY+height:bottomY-height;
+     const side=dir.clone().multiplyScalar(offset+Math.min(span*.08,.18));
+     const p1=start.clone().lerp(midpoint,.28);
+     p1.y=direction>0?Math.max(p1.y,lift):Math.min(p1.y,lift);
+     p1.add(side);
+     const p2=midpoint.clone();p2.y=lift;p2.add(side);
+     const p3=end.clone().lerp(midpoint,.28);
+     p3.y=direction>0?Math.max(p3.y,lift):Math.min(p3.y,lift);
+     p3.add(side);
+     const curve=new THREE.CatmullRomCurve3(
+      [start.clone(),p1,p2,p3,end.clone()],false,'centripetal',.5
+     );
+     if(wireCurveIsClear(curve,boxes)){
+      const points=curve.getPoints(48);
+      let length=0;
+      for(let i=1;i<points.length;i++)length+=points[i-1].distanceTo(points[i]);
+      candidates.push({curve,length});
+     }
+    }
+   }
+  }
+ }
+ if(candidates.length){
+  candidates.sort((a,b)=>a.length-b.length);
+  return candidates[0].curve;
+ }
+
+ // Fallback: use whichever side has more clearance around the assembly.
+ const upSpace=Math.max(0,topY-Math.max(start.y,end.y));
+ const downSpace=Math.max(0,Math.min(start.y,end.y)-bottomY);
+ const direction=downSpace>upSpace?-1:1;
+ const lift=direction>0?topY+2.0:bottomY-2.0;
+ const p1=start.clone().lerp(midpoint,.28);p1.y=lift;
+ const p2=midpoint.clone();p2.y=lift;
+ const p3=end.clone().lerp(midpoint,.28);p3.y=lift;
+ return new THREE.CatmullRomCurve3(
+  [start.clone(),p1,p2,p3,end.clone()],false,'centripetal',.5
+ );
+}
+function createCylinderWire(start,end,color,firstPin,secondPin){
+ if(start.distanceTo(end)<.001)return null;
+ const curve=buildWireCurve(start,end,firstPin,secondPin);
+ const material=new THREE.MeshStandardMaterial({
+  color,metalness:.22,roughness:.48
+ });
+ const mesh=new THREE.Mesh(
+  new THREE.TubeGeometry(curve,72,.012,8,false),
+  material
+ );
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ mesh.userData.isWire=true;
+ scene.add(mesh);
+ return mesh;
+}
+
+function updateWirePositions(){
+ if(!scene)return;
+ wireConnections.forEach(connection=>{
+  const start=new THREE.Vector3();
+  const end=new THREE.Vector3();
+  connection.first.getWorldPosition(start);
+  connection.second.getWorldPosition(end);
+  if(start.distanceTo(end)<.001)return;
+  const curve=buildWireCurve(start,end,connection.first,connection.second);
+  const oldGeometry=connection.mesh.geometry;
+  connection.mesh.geometry=new THREE.TubeGeometry(curve,72,.012,8,false);
+  oldGeometry.dispose();
+ });
+}
+
+function setSelectedWire(connection){
+ if(selectedWire?.mesh?.material){
+  const oldMat=selectedWire.mesh.material;
+  if(oldMat.emissive)oldMat.emissive.setHex(0x000000);
+  if(selectedWire.originalColor!==undefined)oldMat.color.setHex(selectedWire.originalColor);
+ }
+ selectedWire=connection||null;
+ if(selectedWire?.mesh?.material){
+  const material=selectedWire.mesh.material;
+  if(selectedWire.originalColor===undefined)selectedWire.originalColor=material.color.getHex();
+  if(material.emissive)material.emissive.setHex(0x555522);
+  material.color.setHex(0xffff88);
+ }
+ updateWireList();
+ if(selectedWire){
+  setStatus("Wire selected • "+selectedWire.first.userData.pinName+" → "+selectedWire.second.userData.pinName+" • Press Delete to remove.");
+ }
+}
+
+function removeWire(connection){
+ const index=wireConnections.indexOf(connection);
+ if(index<0)return;
+ scene.remove(connection.mesh);
+ connection.mesh.geometry?.dispose();
+ connection.mesh.material?.dispose();
+ if(selectedWire===connection)selectedWire=null;
+ wireConnections.splice(index,1);
+ updateWireList();
+ saveHistory();
+ setStatus("Wire deleted.");
+}
+
+function selectWirePin(pin){
+ if(!wireMode||!pin.userData.isConnectablePin)return;
+
+ if(!firstPin){
+  firstPin=pin;
+  setStatus("First pin: "+pin.userData.pinName+" • Select second pin.");
+  return;
+ }
+
+ if(firstPin===pin){
+  setStatus("That is the first pin again. Click a different pin for the second connection.");
+  return;
+ }
+
+ const first=firstPin;
+ const second=pin;
+
+ if(first.userData.ownerGroup===second.userData.ownerGroup){
+  setStatus("Both pins belong to the same component. Select a pin on another component.");
+  firstPin=null;
+  return;
+ }
+
+ const a=new THREE.Vector3();
+ const b=new THREE.Vector3();
+ first.getWorldPosition(a);
+ second.getWorldPosition(b);
+
+ const type=first.userData.pinType;
+ const wireMesh=createCylinderWire(a,b,COLORS[type]||COLORS.DEFAULT,first,second);
+
+ if(wireMesh){
+  wireConnections.push({first,second,mesh:wireMesh});
+  log("Connected "+first.userData.pinName+" → "+second.userData.pinName);
+  saveHistory();
+ }
+
+ firstPin=null;
+ updateWireList();
+ setStatus(first.userData.pinName+" → "+second.userData.pinName);
+}
+
+function toggleWireMode(){
+ wireMode=!wireMode;
+ firstPin=null;
+ if(wireMode)setSelectedWire(null);
+
+ $("wireButton").textContent="🔌 Wire Mode: "+(wireMode?"ON":"OFF");
+
+ if(wireMode){
+  moveMode=false;
+  $("moveButton").classList.remove("active");
+  $("moveButton").textContent="Move: OFF (G)";
+ }
+
+ setStatus(wireMode?"Wire mode ON • Click two pins.":"Wire mode OFF");
+}
+
+function updateWireList(){
+ const el=$("wireList");
+ if(!wireConnections.length){
+  el.textContent="No connections yet.";
+  return;
+ }
+ el.innerHTML="";
+ wireConnections.forEach((connection,index)=>{
+  const row=document.createElement("div");
+  row.style.marginBottom="6px";
+  row.style.padding="5px";
+  row.style.borderRadius="6px";
+  row.style.display="flex";
+  row.style.alignItems="center";
+  row.style.gap="5px";
+  row.style.background=selectedWire===connection?"#39445a":"#222d3d";
+  row.style.outline=selectedWire===connection?"1px solid #ffd166":"none";
+
+  const a=connection.first.userData.ownerGroup.userData.partId;
+  const b=connection.second.userData.ownerGroup.userData.partId;
+  const label=document.createElement("button");
+  label.textContent=(index+1)+". "+a+"."+connection.first.userData.pinName+" → "+b+"."+connection.second.userData.pinName;
+  label.style.flex="1";
+  label.style.minWidth="0";
+  label.style.padding="5px";
+  label.style.textAlign="left";
+  label.style.whiteSpace="normal";
+  label.style.background="transparent";
+  label.onclick=()=>setSelectedWire(connection);
+
+  const remove=document.createElement("button");
+  remove.textContent="×";
+  remove.title="Delete this wire";
+  remove.style.padding="3px 8px";
+  remove.className="danger";
+  remove.onclick=()=>removeWire(connection);
+  row.append(label,remove);
+  el.append(row);
+ });
+}
+function clearWires(){
+ if(!wireConnections.length)return;
+
+ wireConnections.forEach(connection=>{
+  scene.remove(connection.mesh);
+  connection.mesh.geometry?.dispose();
+  connection.mesh.material?.dispose();
+ });
+ wireConnections=[];
+ selectedWire=null;
+ firstPin=null;
+
+ updateWireList();
+ saveHistory();
+ setStatus("All wires removed.");
+ log("All wire connections cleared.");
+}
+
+/* RAYCASTING */
+
+function updateMouse(event){
+ const rect=renderer.domElement.getBoundingClientRect();
+
+ mouse.set(
+  ((event.clientX-rect.left)/rect.width)*2-1,
+  -((event.clientY-rect.top)/rect.height)*2+1
+ );
+
+ raycaster.setFromCamera(mouse,camera);
+}
+
+function findPinFromHit(object){
+ let current=object;
+ while(current){
+  if(current.userData?.isConnectablePin)return current;
+  if(current.userData?.pinGroup?.userData?.isConnectablePin){
+   return current.userData.pinGroup;
+  }
+  current=current.parent;
+ }
+ return null;
+}
+
+function findObjectFromHit(object){
+ let current=object;
+
+ while(current){
+  const found=objects.find(o=>o.group===current);
+  if(found)return found;
+  current=current.parent;
+ }
+
+ return null;
+}
+
+/* OBJECT DRAGGING */
+
+function beginDrag(event,hitPoint){
+ dragging=true;
+ controls.enabled=false;
+
+ dragObjects=[...selectedObjects];
+
+ dragSnapshots=dragObjects.map(obj=>({
+  obj,
+  position:obj.group.position.clone()
+ }));
+
+ camera.getWorldDirection(tempVector);
+
+ dragPlane=new THREE.Plane().setFromNormalAndCoplanarPoint(
+  tempVector.clone().negate(),
+  hitPoint
+ );
+
+ updateMouse(event);
+ dragStartPoint=new THREE.Vector3();
+
+ if(!raycaster.ray.intersectPlane(dragPlane,dragStartPoint)){
+  dragging=false;
+  controls.enabled=true;
+  return;
+ }
+
+ setStatus("Dragging "+dragObjects.length+" object(s). Hold X, Y or Z.");
+}
+
+function onPointerDown(event){
+ if(event.button!==0)return;
+
+ updateMouse(event);
+ // Three.js Raycaster can still intersect descendants of an invisible Group.
+ // Ignore hits belonging to the hidden enclosure so components behind it
+ // remain directly selectable in the 3D viewport.
+ const hits=raycaster.intersectObjects(scene.children,true).filter(hit=>{
+  const owner=findObjectFromHit(hit.object);
+  return !(owner&&owner===autoBodyObject&&$('hideBodyOnly')?.checked);
+ });
+
+ // Wires can be selected directly when Wire Mode is OFF.
+ if(!wireMode){
+  const wireHit=hits[0]?.object.userData?.isWire?hits[0]:null;
+  if(wireHit){
+   const connection=wireConnections.find(item=>item.mesh===wireHit.object);
+   if(connection){
+    setSelectedWire(connection);
+    return;
+   }
+  }
+ }
+
+ // Pin hit targets are checked before the board mesh, in every interaction mode.
+ // This prevents the large ESP32 PCB surface from masking the small pin targets.
+ for(const hit of hits){
+  const pin=findPinFromHit(hit.object);
+  if(pin){
+   if(wireMode){
+    selectWirePin(pin);
+   }else{
+    const owner=objects.find(o=>o.group===pin.userData.ownerGroup);
+    if(owner){
+     selected=owner;
+     selectedObjects.clear();
+     selectedObjects.add(owner);
+     updateObjectList();
+     updateProperties();
+    }
+    setStatus("ESP32 PIN SELECTED: "+pin.userData.pinName+" ("+pin.userData.pinType+"). Turn Wire Mode ON to connect.");
+   }
+   return;
+  }
+ }
+
+ if(wireMode){
+  setStatus("Pin not detected. Zoom in and click a pin contact.");
+  return;
+ }
+
+ let hitObject=null;
+ let hitPoint=null;
+
+ for(const hit of hits){
+  const obj=findObjectFromHit(hit.object);
+
+  if(obj){
+   hitObject=obj;
+   hitPoint=hit.point.clone();
+   break;
+  }
+ }
+
+ if(!hitObject){
+  if(!event.shiftKey&&!moveMode)selectObject(null);
+  return;
+ }
+
+ if(event.shiftKey){
+  selectObject(hitObject,true);
+  return;
+ }
+
+ if(!selectedObjects.has(hitObject)){
+  selectObject(hitObject,false);
+ }else{
+  selected=hitObject;
+  updateProperties();
+ }
+
+ if(moveMode&&selectedObjects.size){
+  beginDrag(event,hitPoint);
+ }
+}
+
+function onPointerMove(event){
+ if(!dragging)return;
+
+ updateMouse(event);
+
+ const point=new THREE.Vector3();
+ if(!raycaster.ray.intersectPlane(dragPlane,point))return;
+
+ const delta=point.clone().sub(dragStartPoint);
+
+ let axis=null;
+
+ if(keys.x)axis=new THREE.Vector3(1,0,0);
+ else if(keys.y)axis=new THREE.Vector3(0,1,0);
+ else if(keys.z)axis=new THREE.Vector3(0,0,1);
+
+ if(axis)delta.projectOnVector(axis);
+
+ dragSnapshots.forEach(snapshot=>{
+  snapshot.obj.group.position.copy(snapshot.position).add(delta);
+ });
+
+ updateWirePositions();
+ maybeUpdateAutoBody();
+
+ if(axis){
+  setStatus("Moving on "+(keys.x?"X":keys.y?"Y":"Z")+" axis");
+ }else{
+  setStatus("Free movement • "+dragObjects.length+" object(s)");
+ }
+}
+
+function onPointerUp(){
+ if(!dragging)return;
+
+ dragging=false;
+ controls.enabled=true;
+
+ const changed=dragSnapshots.some(snapshot=>
+  snapshot.obj.group.position.distanceTo(snapshot.position)>.001
+ );
+
+ if(changed){
+  saveHistory();
+  log("Moved "+dragSnapshots.length+" object(s).");
+ }
+
+ dragSnapshots=[];
+ dragObjects=[];
+ dragPlane=null;
+ dragStartPoint=null;
+
+ updateWirePositions();
+ updateProperties();
+ maybeUpdateAutoBody();
+ setStatus("Ready");
+}
+
+/* DRAG FROM SIDEBAR INTO SCENE */
+
+document.querySelectorAll(".tool[data-part]").forEach(button=>{
+ button.addEventListener("dragstart",event=>{
+  dragDropType=button.dataset.part;
+  event.dataTransfer.setData("text/plain",dragDropType);
+  event.dataTransfer.effectAllowed="copy";
+  $("dropHint").style.display="block";
+ });
+});
+
+$("viewport").addEventListener("dragover",event=>{
+ event.preventDefault();
+ event.dataTransfer.dropEffect="copy";
+ $("viewport").classList.add("drag-over");
+ $("dropHint").style.display="block";
+});
+
+$("viewport").addEventListener("dragleave",event=>{
+ if(!$("viewport").contains(event.relatedTarget)){
+  $("viewport").classList.remove("drag-over");
+  $("dropHint").style.display="none";
+ }
+});
+
+$("viewport").addEventListener("drop",event=>{
+ event.preventDefault();
+
+ $("viewport").classList.remove("drag-over");
+ $("dropHint").style.display="none";
+
+ const type=event.dataTransfer.getData("text/plain")||dragDropType;
+ dragDropType=null;
+
+ if(!type)return;
+
+ const rect=renderer.domElement.getBoundingClientRect();
+
+ mouse.set(
+  ((event.clientX-rect.left)/rect.width)*2-1,
+  -((event.clientY-rect.top)/rect.height)*2+1
+ );
+
+ raycaster.setFromCamera(mouse,camera);
+
+ const groundPlane=new THREE.Plane(
+  new THREE.Vector3(0,1,0),0
+ );
+
+ const position=new THREE.Vector3();
+
+ if(!raycaster.ray.intersectPlane(groundPlane,position)){
+  position.set(0,0,0);
+ }
+
+ position.y=defaultHeight(type);
+
+ const obj=addPart(type,true,position);
+ selectObject(obj);
+
+ setStatus("Dropped "+obj.name+" into the workspace.");
+});
+
+/* KEYBOARD */
+
+function toggleMoveMode(){
+ moveMode=!moveMode;
+
+ if(moveMode){
+  wireMode=false;
+  firstPin=null;
+  $("wireButton").textContent="🔌 Wire Mode: OFF";
+ }
+
+ $("moveButton").classList.toggle("active",moveMode);
+ $("moveButton").textContent=moveMode?"Move: ON (G)":"Move: OFF (G)";
+
+ setStatus(moveMode?
+  "Move mode ON • Select and drag objects.":
+  "Move mode OFF"
+ );
+}
+
+function onKeyDown(event){
+ const key=event.key.toLowerCase();
+ keys[key]=true;
+
+ if(key==="g"&&!event.repeat&&!event.ctrlKey&&!event.altKey){
+  const tag=event.target?.tagName;
+
+  if(tag!=="INPUT"&&tag!=="TEXTAREA"&&tag!=="SELECT"){
+   toggleMoveMode();
+  }
+ }
+
+ if(key==="delete"&&!event.ctrlKey&&!event.altKey){
+  const tag=event.target?.tagName;
+  if(tag!=="INPUT"&&tag!=="TEXTAREA"&&tag!=="SELECT"){
+   event.preventDefault();
+   deleteSelected();
+   return;
+  }
+ }
+
+ if(key==="escape"){
+  if(dragging){
+   dragSnapshots.forEach(snapshot=>{
+    snapshot.obj.group.position.copy(snapshot.position);
+   });
+
+   dragging=false;
+   controls.enabled=true;
+   dragSnapshots=[];
+   dragObjects=[];
+   dragPlane=null;
+   dragStartPoint=null;
+
+   updateWirePositions();
+   updateProperties();
+  }
+
+  firstPin=null;
+  setStatus("Cancelled.");
+ }
+
+ if(event.ctrlKey&&event.shiftKey&&key==="z"){
+  event.preventDefault();
+  redo();
+  return;
+ }
+
+ if(event.ctrlKey&&key==="z"){
+  event.preventDefault();
+  undo();
+  return;
+ }
+
+ if(event.ctrlKey&&key==="y"){
+  event.preventDefault();
+  redo();
+ }
+}
+
+function onKeyUp(event){
+ const key=event.key.toLowerCase();
+ keys[key]=false;
+}
+
+/* UNDO / REDO */
+
+// Custom mesh persistence: used by the generated hollow body and project history.
+function serializeCustomMeshes(group){
+ const result=[];
+ group.traverse(mesh=>{
+  if(!mesh.isMesh||!mesh.geometry)return;
+  const material=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;
+  result.push({
+   geometry:mesh.geometry.toJSON(),
+   position:mesh.position.toArray(),
+   rotation:mesh.rotation.toArray(),
+   scale:mesh.scale.toArray(),
+   color:material&&material.color?material.color.getHex():0x283b53,
+   metalness:material&&Number.isFinite(material.metalness)?material.metalness:.15,
+   roughness:material&&Number.isFinite(material.roughness)?material.roughness:.55,
+   castShadow:mesh.castShadow,
+   receiveShadow:mesh.receiveShadow
+  });
+ });
+ return result;
+}
+
+function buildCustomGroup(items){
+ const group=new THREE.Group();
+ const loader=new THREE.BufferGeometryLoader();
+ for(const item of items||[]){
+  if(!item||!item.geometry)continue;
+  let geometry;
+  try{geometry=loader.parse(item.geometry);}
+  catch(error){console.warn('Could not restore a saved custom mesh geometry:',error);continue;}
+  const material=new THREE.MeshStandardMaterial({
+   color:item.color??0x283b53,
+   metalness:item.metalness??.15,
+   roughness:item.roughness??.55
+  });
+  const mesh=new THREE.Mesh(geometry,material);
+  if(item.position)mesh.position.fromArray(item.position);
+  if(item.rotation)mesh.rotation.fromArray(item.rotation);
+  if(item.scale)mesh.scale.fromArray(item.scale);
+  mesh.castShadow=item.castShadow!==false;
+  mesh.receiveShadow=item.receiveShadow!==false;
+  group.add(mesh);
+ }
+ return group;
+}
+
+function serializeProject(){
+ return {
+  board:"ESP32-WROOM-32",
+  nextId,
+
+  objects:objects.map(obj=>({
+   id:obj.id,
+   type:obj.type,
+   name:obj.name,
+   position:obj.group.position.toArray(),
+   rotation:obj.group.rotation.toArray(),
+   scale:obj.group.scale.toArray(),
+   customMeshes:obj.customGeometry?serializeCustomMeshes(obj.group):null,
+   attachmentType:obj.attachmentType||null,
+   shell:!!obj.shell,
+   shellOptions:obj.shellOptions||null
+  })),
+
+  wires:wireConnections.map(connection=>({
+   firstObject:objects.find(o=>o.group===connection.first.userData.ownerGroup)?.id,
+   firstPin:connection.first.userData.pinName,
+   secondObject:objects.find(o=>o.group===connection.second.userData.ownerGroup)?.id,
+   secondPin:connection.second.userData.pinName
+  }))
+ };
+}
+
+function saveHistory(){
+ if(restoring)return;
+
+ const snapshot=JSON.stringify(serializeProject());
+
+ if(undoStack[undoStack.length-1]===snapshot)return;
+
+ undoStack.push(snapshot);
+
+ if(undoStack.length>80)undoStack.shift();
+
+ redoStack=[];
+ updateHistoryButtons();
+}
+
+function updateHistoryButtons(){
+ $("undoButton").disabled=undoStack.length<=1;
+ $("redoButton").disabled=redoStack.length===0;
+}
+
+function findPin(group,name){
+ let result=null;
+
+ group.traverse(child=>{
+  if(child.userData?.isConnectablePin&&child.userData.pinName===name&&!result){
+   result=child;
+  }
+ });
+
+ return result;
+}
+
+function restoreProject(data){
+ restoring=true;
+
+ wireConnections.forEach(connection=>scene.remove(connection.mesh));
+ wireConnections=[];
+ selectedWire=null;
+
+ objects.forEach(obj=>scene.remove(obj.group));
+ objects=[];
+ autoBodyObject=null;
+
+ selected=null;
+ selectedObjects.clear();
+ firstPin=null;
+ nextId=1;
+
+ for(const item of data.objects||[]){
+  const hasCustomMeshes=Array.isArray(item.customMeshes)&&item.customMeshes.length>0;
+  const group=hasCustomMeshes?buildCustomGroup(item.customMeshes):createRobotPart(item.type);
+  if(item.type==="servo"&&item.attachmentType)attachServoHead(group,item.attachmentType);
+
+  group.position.fromArray(item.position||[0,0,0]);
+
+  if(item.rotation)group.rotation.fromArray(item.rotation);
+  if(item.scale)group.scale.fromArray(item.scale);
+
+  scene.add(group);
+  group.userData.partId=item.id;
+
+  const restoredObject={
+   id:item.id,
+   type:item.type,
+   name:item.name||item.type.toUpperCase()+" "+item.id,
+   group,
+   customGeometry:hasCustomMeshes||!!item.shellOptions?.auto,
+   attachmentType:item.attachmentType||null,
+   shell:!!item.shell,
+   shellOptions:item.shellOptions||null,
+   autoFit:!!item.shellOptions?.auto
+  };
+  objects.push(restoredObject);
+  if(restoredObject.type==='body'&&restoredObject.shellOptions?.auto)autoBodyObject=restoredObject;
+
+  nextId=Math.max(nextId,Number(item.id)+1);
+ }
+
+ for(const wire of data.wires||[]){
+  const firstObj=objects.find(o=>o.id===wire.firstObject);
+  const secondObj=objects.find(o=>o.id===wire.secondObject);
+
+  if(!firstObj||!secondObj)continue;
+
+  const first=findPin(firstObj.group,wire.firstPin);
+  const second=findPin(secondObj.group,wire.secondPin);
+
+  if(!first||!second)continue;
+
+  const a=new THREE.Vector3();
+  const b=new THREE.Vector3();
+
+  first.getWorldPosition(a);
+  second.getWorldPosition(b);
+
+  const mesh=createCylinderWire(
+   a,b,COLORS[first.userData.pinType]||COLORS.DEFAULT,first,second
+  );
+
+  if(mesh)wireConnections.push({first,second,mesh});
+ }
+
+ nextId=Math.max(nextId,Number(data.nextId)||1);
+
+ restoring=false;
+
+ updateObjectList();
+ updateProperties();
+ updateWireList();
+ updateWirePositions();
+ updateHistoryButtons();
+}
+
+function undo(){
+ if(undoStack.length<=1)return;
+
+ const current=undoStack.pop();
+ redoStack.push(current);
+
+ restoreProject(JSON.parse(undoStack[undoStack.length-1]));
+
+ log("Undo");
+ setStatus("Undo completed.");
+ updateHistoryButtons();
+}
+
+function redo(){
+ if(!redoStack.length)return;
+
+ const next=redoStack.pop();
+ undoStack.push(next);
+
+ restoreProject(JSON.parse(next));
+
+ log("Redo");
+ setStatus("Redo completed.");
+ updateHistoryButtons();
+}
+
+/* SAVE / LOAD */
+
+/* SIMULATE3D PROJECT FORMAT + FIRMWARE BASE64 */
+
+function bytesToBase64(bytes){
+ let binary="";
+ const chunkSize=0x8000;
+
+ for(let i=0;i<bytes.length;i+=chunkSize){
+  const chunk=bytes.subarray(i,Math.min(i+chunkSize,bytes.length));
+  binary+=String.fromCharCode(...chunk);
+ }
+
+ return btoa(binary);
+}
+
+function base64ToBytes(base64){
+ const clean=String(base64||"").replace(/\s/g,"");
+ const binary=atob(clean);
+ const bytes=new Uint8Array(binary.length);
+
+ for(let i=0;i<binary.length;i++){
+  bytes[i]=binary.charCodeAt(i);
+ }
+
+ return bytes;
+}
+
+async function saveProject(){
+ try{
+  const project=serializeProject();
+  let firmwareData=null;
+
+  // Store the original BIN bytes as Base64 inside the .simulate3d package.
+  if(firmware){
+   const bytes=new Uint8Array(await firmware.arrayBuffer());
+
+   firmwareData={
+    encoding:"base64",
+    fileName:firmware.name||"firmware.bin",
+    mimeType:firmware.type||"application/octet-stream",
+    size:bytes.byteLength,
+    data:bytesToBase64(bytes)
+   };
+  }
+
+  const packageData={
+   format:"RoboSimStudio.SIMULATE3D",
+   formatVersion:1,
+   createdAt:new Date().toISOString(),
+   project,
+   firmware:firmwareData
+  };
+
+  const blob=new Blob(
+   [JSON.stringify(packageData)],
+   {type:"application/vnd.robosim.simulate3d+json"}
+  );
+
+  download(blob,"robosim-project.simulate3d");
+  log(firmwareData?
+   "Project and embedded BIN saved as .simulate3d.":
+   "Project saved as .simulate3d (no firmware attached)."
+  );
+  setStatus("Saved .simulate3d project.");
+ }catch(error){
+  console.error(error);
+  alert("Could not save project: "+error.message);
+ }
+}
+
+function exportFirmwareBin(){
+ if(!firmware){
+  alert("No firmware is loaded. Select a .bin file or open a .simulate3d project containing firmware.");
+  return;
+ }
+
+ const blob=new Blob([firmware],{
+  type:"application/octet-stream"
+ });
+
+ const filename=(firmware.name||"firmware.bin").replace(/\.bin$/i,"")+".bin";
+ download(blob,filename);
+ log("Firmware BIN exported: "+filename);
+ setStatus("Firmware BIN exported.");
+}
+
+function download(blob,filename){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download=filename;
+ a.click();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$("projectFile").addEventListener("change",async event=>{
+ const file=event.target.files[0];
+ if(!file)return;
+
+ try{
+  const data=JSON.parse(await file.text());
+  let projectData=null;
+
+  if(data.format==="RoboSimStudio.SIMULATE3D"){
+   if(data.formatVersion!==1){
+    throw new Error("Unsupported .simulate3d version: "+data.formatVersion);
+   }
+
+   projectData=data.project;
+
+   // Decode embedded Base64 back to the exact original BIN bytes.
+   if(data.firmware){
+    if(data.firmware.encoding!=="base64"||!data.firmware.data){
+     throw new Error("Embedded firmware data is invalid.");
+    }
+
+    const bytes=base64ToBytes(data.firmware.data);
+    firmware=new File(
+     [bytes],
+     data.firmware.fileName||"firmware.bin",
+     {type:data.firmware.mimeType||"application/octet-stream"}
+    );
+
+    $("firmwareInfo").textContent=
+     firmware.name+" • "+firmware.size+" bytes • decoded from .simulate3d";
+    log("Firmware decoded from project: "+firmware.name);
+   }else{
+    firmware=null;
+    $("firmwareInfo").textContent="No firmware embedded in this project.";
+   }
+  }else{
+   // Backward compatibility with projects saved in the older JSON format.
+   projectData=data;
+   firmware=null;
+   $("firmwareInfo").textContent="No firmware embedded in this legacy JSON project.";
+  }
+
+  if(!projectData||projectData.board!=="ESP32-WROOM-32"){
+   throw new Error("Unsupported or invalid project file.");
+  }
+
+  restoreProject(projectData);
+
+  undoStack=[];
+  redoStack=[];
+  saveHistory();
+
+  log("Project loaded: "+file.name);
+  setStatus("Project loaded successfully.");
+ }catch(error){
+  console.error(error);
+  alert("Could not load project: "+error.message);
+ }
+
+ event.target.value="";
+});
+
+/* FIRMWARE */
+
+$("firmwareFile").addEventListener("change",event=>{
+ firmware=event.target.files[0]||null;
+
+ $("firmwareInfo").textContent=firmware?
+  firmware.name+" • "+firmware.size+" bytes":
+  "No firmware selected.";
+
+ if(firmware)log("Firmware file selected: "+firmware.name);
+});
+
+function startFirmwareSimulation(){
+ if(!firmware){
+  alert("Select a compiled .bin file first.");
+  return;
+ }
+
+ log("Firmware loaded: "+firmware.name);
+ log("No ESP32 emulator backend is connected.");
+
+ alert(
+  "The BIN file has been selected, but firmware execution requires an ESP32-WROOM-32 emulator backend. This version does not execute BIN files yet."
+ );
+
+ setStatus("BIN selected • Emulator backend not connected.");
+}
+
+function stopSimulation(){
+ log("Simulation stopped.");
+ setStatus("Simulation stopped.");
+}
+
+/* GLOBAL FUNCTIONS: module functions used by inline HTML handlers */
+window.addPart=addPart;
+window.buildBodyFromPanel=buildBodyFromPanel;
+window.fitBodyNow=fitBodyNow;
+window.exportBodySTL=exportBodySTL;
+window.setBodyDisplay=setBodyDisplay;
+window.resetCamera=resetCamera;
+window.toggleWireMode=toggleWireMode;
+window.toggleMoveMode=toggleMoveMode;
+window.deleteSelected=deleteSelected;
+window.saveProject=saveProject;
+window.exportFirmwareBin=exportFirmwareBin;
+window.clearWires=clearWires;
+window.startFirmwareSimulation=startFirmwareSimulation;
+window.stopSimulation=stopSimulation;
+window.undo=undo;
+window.redo=redo;
+
+window.goHome=function(){
+ $("app").style.display="none";
+ $("landing").style.display="flex";
+};
+</script>
+</body>
+</html>
